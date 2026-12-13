@@ -1,10 +1,14 @@
-FROM node:24-bookworm-slim AS dependencies
+# Node 25부터 Corepack이 기본 포함되지 않으므로 yarn을 실행하는 단계에서 쓰도록 직접 설치한다.
+FROM node:26-bookworm-slim AS base
+RUN npm install -g corepack@0.37.0
+
+FROM base AS dependencies
 WORKDIR /app
 
 COPY package.json yarn.lock .yarnrc.yml ./
 RUN corepack yarn install --immutable
 
-FROM node:24-bookworm-slim AS builder
+FROM base AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -12,7 +16,7 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN corepack yarn build
 
-FROM node:24-bookworm-slim AS runner
+FROM node:26-bookworm-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \
