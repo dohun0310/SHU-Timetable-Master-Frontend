@@ -6,12 +6,15 @@
 
 | 항목 | 버전 |
 | --- | --- |
-| Node.js | 24 이상 |
+| Node.js | 26 이상 |
 | 패키지 매니저 | Corepack으로 활성화한 Yarn 4 |
 
 ## 설치
 
+Node.js 25부터 Corepack이 기본으로 포함되지 않으므로 먼저 설치한 뒤 활성화합니다.
+
 ```bash
+npm install -g corepack
 corepack enable
 yarn install --immutable
 cp .env.example .env.local
