@@ -27,7 +27,7 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "packageManager": "yarn@4.17.1",
+  "packageManager": "yarn@4.19.0",
   "resolutions": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0"
