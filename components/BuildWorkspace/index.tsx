@@ -26,6 +26,7 @@ const candidateLimit = 20;
 type Feedback =
   | { kind: "unschedulable"; courses: Course[] }
   | { kind: "empty" }
+  | { kind: "truncated" }
   | { kind: "invalid" | "unavailable"; message: string };
 
 /** 조합에 쓴 결과와, 그 결과를 만든 입력. 입력이 바뀌었는지 렌더 중에 비교하려고 함께 들고 있는다. */
@@ -95,6 +96,18 @@ function FeedbackNotice({
       <Notice>
         강의시간 정보가 불완전한 강좌가 있어 자동 조합을 할 수 없습니다:{" "}
         {feedback.courses.map((course) => `${course.name} ${course.classNumber}분반`).join(", ")}
+      </Notice>
+    );
+  }
+
+  /** 탐색 상한에 걸려 하나도 찾지 못한 경우. 시간표가 없다고 단정할 수 없으므로 제약을 빼라고 하지 않는다. */
+  if (feedback.kind === "truncated") {
+    return (
+      <Notice>
+        <p className="font-medium">경우의 수가 너무 많아 시간표를 찾다가 멈췄습니다</p>
+        <p className="mt-1.5 text-xs">
+          가능한 시간표가 있을 수 있습니다. 바구니나 분반을 줄여서 다시 조합해주세요.
+        </p>
       </Notice>
     );
   }
@@ -246,7 +259,11 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
       }
 
       if (generated.result.count === 0) {
-        setOutcome({ signature, result: null, feedback: { kind: "empty" } });
+        setOutcome({
+          signature,
+          result: null,
+          feedback: { kind: generated.result.truncated ? "truncated" : "empty" },
+        });
         return;
       }
 
