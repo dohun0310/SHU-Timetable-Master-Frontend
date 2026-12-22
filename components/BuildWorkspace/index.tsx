@@ -10,7 +10,7 @@ import CandidateNav from "@/components/CandidateNav";
 import ConstraintsPanel from "@/components/ConstraintsPanel";
 import ExportButtons from "@/components/ExportButtons";
 import TimetableBoard from "@/components/TimetableBoard";
-import type { GenerateResult } from "@/lib/contracts/timetable-maker";
+import { generateLimits, type GenerateResult } from "@/lib/contracts/timetable-maker";
 import { conflictingCourseIds } from "@/lib/timetable/conflict";
 import { unschedulableCourses } from "@/lib/timetable/schedulability";
 import {
@@ -24,6 +24,7 @@ import {
 const candidateLimit = 20;
 
 type Feedback =
+  | { kind: "tooLarge"; message: string }
   | { kind: "unschedulable"; courses: Course[] }
   | { kind: "empty" }
   | { kind: "invalid" | "unavailable"; message: string };
@@ -90,6 +91,15 @@ function FeedbackNotice({
   feedback: Feedback;
   constraints: Constraints;
 }) {
+  if (feedback.kind === "tooLarge") {
+    return (
+      <Notice>
+        <p className="font-medium">한 번에 조합할 수 있는 양을 넘었습니다</p>
+        <p className="mt-1.5 text-xs">{feedback.message}</p>
+      </Notice>
+    );
+  }
+
   if (feedback.kind === "unschedulable") {
     return (
       <Notice>
@@ -203,7 +213,27 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
     setBoardCourseIds((current) => current.filter((placed) => placed !== courseId));
   };
 
+  /** 백엔드 상한을 넘는 요청은 보내 봐야 400으로 돌아온다. 무엇을 줄여야 하는지 미리 알려준다. */
+  const limitMessage = (): string | null => {
+    if (baskets.length > generateLimits.baskets) {
+      return `바구니는 ${generateLimits.baskets}개까지 조합할 수 있습니다. 지금 ${baskets.length}개이므로 ${baskets.length - generateLimits.baskets}개를 빼주세요.`;
+    }
+    const crowded = baskets.find(
+      (basket) => basket.courseIds.length > generateLimits.sectionsPerBasket,
+    );
+    if (crowded) {
+      return `바구니 하나에는 분반을 ${generateLimits.sectionsPerBasket}개까지 담을 수 있습니다. ‘${crowded.label}’ 바구니에 ${crowded.courseIds.length}개가 있습니다.`;
+    }
+    return null;
+  };
+
   const generate = () => {
+    const overLimit = limitMessage();
+    if (overLimit !== null) {
+      setOutcome({ signature, result: null, feedback: { kind: "tooLarge", message: overLimit } });
+      return;
+    }
+
     /** 백엔드가 400으로 거절할 강좌는 담는 시점에 이미 알 수 있다. 부르지 않고 먼저 막는다. */
     const unschedulable = unschedulableCourses(basketCourses);
     if (unschedulable.length > 0) {
