@@ -24,9 +24,11 @@ export interface SweepReport {
 
 export interface TimetableShelf {
   loadWorkspace(): Workspace | null;
-  saveWorkspace(workspace: Workspace): void;
+  /** 실제로 저장되었는지 돌려준다. 저장소 접근이 막히면 false. */
+  saveWorkspace(workspace: Workspace): boolean;
   listTimetables(): SavedTimetable[];
-  saveTimetable(timetable: SavedTimetable): void;
+  /** 실제로 저장되었는지 돌려준다. 저장소 접근이 막히면 false. */
+  saveTimetable(timetable: SavedTimetable): boolean;
   removeTimetable(id: string): void;
   /**
    * 저장본의 학기가 현재 학기와 다르면 전부 지우고 무엇을 지웠는지 보고한다.

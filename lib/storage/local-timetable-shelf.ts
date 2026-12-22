@@ -51,8 +51,8 @@ export class LocalTimetableShelf implements TimetableShelf {
     return parseWorkspace(readData(workspaceKey));
   }
 
-  saveWorkspace(workspace: Workspace): void {
-    this.write(workspaceKey, workspace);
+  saveWorkspace(workspace: Workspace): boolean {
+    return this.write(workspaceKey, workspace);
   }
 
   /** 저장본이 깨져 걸러졌으면(참조가 달라짐) 정리된 값으로 곧장 되써서 쓰레기를 남기지 않는다. */
@@ -65,12 +65,12 @@ export class LocalTimetableShelf implements TimetableShelf {
     return parsed;
   }
 
-  saveTimetable(timetable: SavedTimetable): void {
+  saveTimetable(timetable: SavedTimetable): boolean {
     const next = [
       ...this.listTimetables().filter((saved) => saved.id !== timetable.id),
       timetable,
     ];
-    this.write(savedKey, next);
+    return this.write(savedKey, next);
   }
 
   removeTimetable(id: string): void {
@@ -128,14 +128,15 @@ export class LocalTimetableShelf implements TimetableShelf {
     return this.persistable;
   }
 
-  private write(key: string, data: unknown): void {
-    if (typeof window === "undefined") return;
+  private write(key: string, data: unknown): boolean {
+    if (typeof window === "undefined") return false;
     try {
       window.localStorage.setItem(key, JSON.stringify({ version, data } satisfies Envelope));
       this.persistable = true;
     } catch {
       this.persistable = false;
     }
+    return this.persistable;
   }
 }
 

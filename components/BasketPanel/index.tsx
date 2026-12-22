@@ -206,7 +206,7 @@ export default function BasketPanel({
           role="status"
           className="mb-3 rounded border border-orange-300 bg-orange-50 px-2 py-1 text-xs text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
         >
-          이 브라우저에서는 바구니가 저장되지 않습니다. 탭을 닫으면 사라집니다.
+          바구니가 저장되지 않습니다. 탭을 닫으면 사라집니다.
         </p>
       )}
 
