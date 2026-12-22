@@ -25,6 +25,7 @@ const candidateLimit = 20;
 
 type Feedback =
   | { kind: "tooLarge"; message: string }
+  | { kind: "missing"; courseIds: string[] }
   | { kind: "unschedulable"; courses: Course[] }
   | { kind: "empty" }
   | { kind: "invalid" | "unavailable"; message: string };
@@ -87,10 +88,35 @@ function Notice({ children }: { children: React.ReactNode }) {
 function FeedbackNotice({
   feedback,
   constraints,
+  courses,
+  onRemoveMissing,
 }: {
   feedback: Feedback;
   constraints: Constraints;
+  courses: Record<string, Course>;
+  onRemoveMissing: (courseIds: string[]) => void;
 }) {
+  /** 백엔드는 id만 알려준다. 이름은 담을 때 찍어 둔 스냅샷에서 찾는다. */
+  if (feedback.kind === "missing") {
+    const names = feedback.courseIds.map((courseId) => {
+      const course = courses[courseId];
+      return course ? `${course.name} ${course.classNumber}분반` : courseId;
+    });
+    return (
+      <Notice>
+        <p className="font-medium">지금은 개설 목록에 없는 강좌가 바구니에 있습니다</p>
+        <p className="mt-1.5 text-xs">{names.join(", ")}</p>
+        <button
+          type="button"
+          onClick={() => onRemoveMissing(feedback.courseIds)}
+          className="mt-2 rounded-md border border-orange-300 px-3 py-1 text-xs font-medium dark:border-orange-800"
+        >
+          바구니에서 빼기
+        </button>
+      </Notice>
+    );
+  }
+
   if (feedback.kind === "tooLarge") {
     return (
       <Notice>
@@ -146,6 +172,7 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
   const [name, setName] = useState("");
   const [savedName, setSavedName] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const { removeCourse } = useBasket();
 
   const basketCourses = baskets.flatMap((basket) =>
     basket.courseIds
@@ -213,6 +240,15 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
     setBoardCourseIds((current) => current.filter((placed) => placed !== courseId));
   };
 
+  /** 백엔드 카탈로그에서 사라진 강좌를 담겨 있는 바구니에서 모두 뺀다. */
+  const removeMissing = (courseIds: string[]) => {
+    for (const basket of baskets) {
+      for (const courseId of basket.courseIds) {
+        if (courseIds.includes(courseId)) removeCourse(basket.id, courseId);
+      }
+    }
+  };
+
   /** 백엔드 상한을 넘는 요청은 보내 봐야 400으로 돌아온다. 무엇을 줄여야 하는지 미리 알려준다. */
   const limitMessage = (): string | null => {
     if (baskets.length > generateLimits.baskets) {
@@ -270,7 +306,9 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
                     .map(({ id }) => courses[id])
                     .filter((course): course is Course => Boolean(course)),
                 }
-              : { kind: generated.kind, message: generated.message },
+              : generated.kind === "missing"
+                ? { kind: "missing", courseIds: generated.courseIds }
+                : { kind: generated.kind, message: generated.message },
         });
         return;
       }
@@ -341,7 +379,14 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
           <Notice>조건이 바뀌었습니다. 보드는 그대로 두었으니 필요하면 다시 조합해주세요.</Notice>
         ) : null}
 
-        {feedback ? <FeedbackNotice feedback={feedback} constraints={constraints} /> : null}
+        {feedback ? (
+          <FeedbackNotice
+            feedback={feedback}
+            constraints={constraints}
+            courses={courses}
+            onRemoveMissing={removeMissing}
+          />
+        ) : null}
 
         {result ? (
           <>

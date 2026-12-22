@@ -25,6 +25,17 @@ export class UnschedulableCoursesError extends Error {
   }
 }
 
+/** 백엔드 카탈로그에 없는 강좌 ID가 요청에 있을 때. 다시 수집하면서 폐강된 강좌가 빠진 경우다. */
+export class MissingCoursesError extends Error {
+  constructor(
+    message: string,
+    readonly courseIds: string[],
+  ) {
+    super(message);
+    this.name = "MissingCoursesError";
+  }
+}
+
 /** 백엔드에 닿지 못했거나 5xx. 이때는 저장본을 만료 판정하지 않는다. */
 export class CatalogUnavailableError extends Error {
   constructor(message: string) {
