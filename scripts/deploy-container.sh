@@ -316,12 +316,9 @@ deploy() {
       # 이전 Nginx 워커가 처리 중인 요청이 끝날 때까지 기다린다.
       sleep "$DRAIN_SECONDS"
 
-      # 같은 별칭을 가진 컨테이너가 둘 남지 않도록 네트워크에서 먼저 분리한다.
-      if [ -n "$DOCKER_NETWORK" ]; then
-        docker network disconnect "$DOCKER_NETWORK" "$previous_container" >/dev/null 2>&1 \
-          || printf 'Warning: failed to disconnect previous container: %s\n' "$previous_container" >&2
-      fi
-
+      # 이전 컨테이너 제거 시 Docker가 네트워크 endpoint도 함께 정리한다.
+      # 먼저 network disconnect를 하면 기존 TCP 연결이 reset되지 않고
+      # timeout까지 대기할 수 있으므로 별도로 분리하지 않는다.
       docker rm -f "$previous_container" >/dev/null 2>&1 \
         || printf 'Warning: failed to remove previous container: %s\n' "$previous_container" >&2
     fi
