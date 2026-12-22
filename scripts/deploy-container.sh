@@ -210,6 +210,19 @@ switch_upstream() {
   $SWITCH_COMMAND "$NGINX_SERVICE" "$1"
 }
 
+promote_network_alias() {
+  container="$1"
+
+  if [ -z "$DOCKER_NETWORK" ] || [ -z "$NETWORK_ALIAS" ]; then
+    return 0
+  fi
+
+  # 후보가 검증되기 전에는 운영 별칭으로 접근되지 않게 한다.
+  # 검증 후 endpoint를 다시 연결해 운영 별칭을 부여한다.
+  docker network disconnect "$DOCKER_NETWORK" "$container"
+  docker network connect --alias "$NETWORK_ALIAS" "$DOCKER_NETWORK" "$container"
+}
+
 # 중단된 배포의 후보를 정리한다.
 # 전환을 시도한 뒤라면 upstream 파일을 다시 읽는다. 파일이 이미 후보를 가리키면
 # Nginx도 후보로 요청을 보내고 있으므로 후보를 지우지 않는다.
@@ -271,11 +284,16 @@ deploy() {
 
   printf 'Starting candidate on port %s\n' "$target_port"
 
-  if ! run_container "$target_container" "$RELEASE_IMAGE" "$target_port" unless-stopped "$NETWORK_ALIAS" \
+  if ! run_container "$target_container" "$RELEASE_IMAGE" "$target_port" unless-stopped "" \
     || ! wait_for_health "$target_container" \
     || ! check_routes "$target_container"; then
     printf 'Candidate failed health or route check: %s\n' "$RELEASE_IMAGE" >&2
     show_logs "$target_container"
+    return 1
+  fi
+
+  if ! promote_network_alias "$target_container"; then
+    printf 'Candidate network alias promotion failed: %s\n' "$target_container" >&2
     return 1
   fi
 
