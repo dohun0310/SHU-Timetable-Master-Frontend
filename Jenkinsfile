@@ -20,6 +20,7 @@ pipeline {
         HOST_PORT = "${params.HOST_PORT ?: '8970'}"
         ALT_PORT = "${params.ALT_PORT ?: '8980'}"
         DOCKER_NETWORK = "${params.DOCKER_NETWORK ?: 'shu-timetable-master'}"
+        PUBLIC_URL = 'https://shu.d3h1.com/'
     }
 
     stages {
@@ -116,6 +117,7 @@ pipeline {
                                 CONTAINER_NAME="${CONTAINER_NAME}" \
                                 NGINX_SERVICE="${CONTAINER_NAME}" \
                                 DOCKER_NETWORK="${DOCKER_NETWORK}" \
+                                NGINX_CHECK_URL="${PUBLIC_URL}" \
                                 ./scripts/deploy-container.sh deploy
                             '''
                         }
