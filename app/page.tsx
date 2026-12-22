@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import CourseList, { CourseListSkeleton } from "@/components/CourseList";
 import Pagination from "@/components/Pagination";
 import SearchFilters from "@/components/SearchFilters";
+import SemesterSync from "@/components/SemesterSync";
 import { createCourseCatalog } from "@/lib/catalog";
 import type {
   CatalogFilters,
@@ -13,6 +14,8 @@ import type {
 } from "@/lib/contracts/course-catalog";
 import { CatalogUnavailableError, InvalidQueryError } from "@/lib/contracts/errors";
 import { dropInvalidFields, invalidFieldLabel, parseCourseQuery } from "@/lib/search-params";
+import { semesterKeyOf } from "@/lib/timetable/semester";
+import type { SemesterKey } from "@/lib/timetable/types";
 
 function CatalogUnavailable() {
   return (
@@ -111,16 +114,20 @@ export default async function SearchPage({
   const catalog = createCourseCatalog();
 
   let filters: CatalogFilters | null = null;
+  let semesterKey: SemesterKey | null = null;
   try {
-    filters = (await catalog.meta()).filters;
+    const meta = await catalog.meta();
+    filters = meta.filters;
+    semesterKey = semesterKeyOf(meta.semester);
   } catch (error) {
     if (!(error instanceof CatalogUnavailableError)) throw error;
   }
 
-  if (!filters) return <CatalogUnavailable />;
+  if (!filters || !semesterKey) return <CatalogUnavailable />;
 
   return (
     <div className="flex flex-col gap-4">
+      <SemesterSync semesterKey={semesterKey} />
       <SearchFilters filters={filters} />
       <Suspense key={JSON.stringify(query)} fallback={<CourseListSkeleton />}>
         <SearchResults catalog={catalog} query={query} unreadableFields={unreadableFields} />

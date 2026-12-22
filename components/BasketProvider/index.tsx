@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useMemo,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -47,6 +48,11 @@ interface BasketValue extends BasketSnapshot {
   setConstraints(update: (previous: Constraints) => Constraints): void;
   saveTimetable(name: string, courses: Course[]): void;
   removeTimetable(id: string): void;
+  /**
+   * 페이지가 직접 확인한 학기 키를 넘긴다. 루트 레이아웃이 넘긴 키는 정적 페이지에서 빌드 시점 값(null)으로
+   * 굳고 클라이언트 이동 때 다시 계산되지 않으므로, 학기를 아는 페이지가 스토어에 알려야 한다.
+   */
+  adoptSemesterKey(semesterKey: SemesterKey): void;
 }
 
 const noSweep: SweepReport = { workspace: false, timetables: false };
@@ -269,7 +275,10 @@ export default function BasketProvider({
   semesterKey: SemesterKey | null;
   children: ReactNode;
 }) {
-  const store = useMemo(() => new BasketStore(shelf, semesterKey), [shelf, semesterKey]);
+  const [adoptedKey, setAdoptedKey] = useState<SemesterKey | null>(null);
+  /** 학기 키가 바뀌면 스토어를 새로 만든다. 새 스토어가 저장본을 다시 읽고 지난 학기 정리도 한다. */
+  const currentKey = adoptedKey ?? semesterKey;
+  const store = useMemo(() => new BasketStore(shelf, currentKey), [shelf, currentKey]);
   const snapshot = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
@@ -286,6 +295,7 @@ export default function BasketProvider({
       setConstraints: store.setConstraints,
       saveTimetable: store.saveTimetable,
       removeTimetable: store.removeTimetable,
+      adoptSemesterKey: setAdoptedKey,
     }),
     [snapshot, store],
   );
