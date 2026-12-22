@@ -32,13 +32,14 @@ function readData(key: string): unknown {
   }
 }
 
-/** 저장본이 깨져 화면이 터졌을 때 사용자가 스스로 빠져나오는 유일한 길. */
-export function clearStoredData(): void {
+/**
+ * 저장본이 깨져 화면이 터졌을 때 사용자가 스스로 빠져나오는 유일한 길. 작업 중인 바구니만 지운다.
+ * 확정한 시간표는 읽을 때 검증해 깨진 항목을 걸러 내므로, 함께 지우면 멀쩡한 저장본까지 잃는다.
+ */
+export function clearWorkspaceData(): void {
   if (typeof window === "undefined") return;
   try {
-    for (const key of Object.keys(window.localStorage)) {
-      if (key.startsWith(keyPrefix)) window.localStorage.removeItem(key);
-    }
+    window.localStorage.removeItem(workspaceKey);
   } catch {
     // 접근 자체가 막힌 경우. 지울 것도 없다.
   }
