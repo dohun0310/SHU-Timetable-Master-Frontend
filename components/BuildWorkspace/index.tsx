@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { generateTimetables } from "@/app/build/actions";
+import { generateTimetables, type GenerateOutcome } from "@/app/build/actions";
 import BasketPanel from "@/components/BasketPanel";
 import { useBasket } from "@/components/BasketProvider";
 import CandidateNav from "@/components/CandidateNav";
@@ -232,15 +232,32 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
     setOutcome(null);
 
     startTransition(async () => {
-      const generated = await generateTimetables({
-        baskets: baskets.map((basket) => ({
-          label: basket.label,
-          required: basket.required,
-          courseIds: basket.courseIds,
-        })),
-        constraints,
-        limit: candidateLimit,
-      });
+      /**
+       * 서버 액션 호출 자체가 실패하면(배포로 액션 ID가 바뀌었거나 네트워크가 끊긴 경우) 예외가 난다.
+       * 잡지 않으면 에러 화면으로 넘어가 저장본이 손상된 것처럼 보이므로, 여기서 안내로 바꾼다.
+       */
+      let generated: GenerateOutcome;
+      try {
+        generated = await generateTimetables({
+          baskets: baskets.map((basket) => ({
+            label: basket.label,
+            required: basket.required,
+            courseIds: basket.courseIds,
+          })),
+          constraints,
+          limit: candidateLimit,
+        });
+      } catch {
+        setOutcome({
+          signature,
+          result: null,
+          feedback: {
+            kind: "unavailable",
+            message: "새 버전이 배포되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 조합해주세요.",
+          },
+        });
+        return;
+      }
 
       if (!generated.ok) {
         setOutcome({
