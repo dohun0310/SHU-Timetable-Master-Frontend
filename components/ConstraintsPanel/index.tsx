@@ -3,14 +3,23 @@
 import { Alert } from "@dohun0310/components/alert";
 import { Card } from "@dohun0310/components/card";
 import { Input } from "@dohun0310/components/input";
+import { Toggle } from "@dohun0310/components/toggle";
 
 import { useBasket } from "@/components/BasketProvider";
-import ToggleChip from "@/components/ToggleChip";
 import { weekdayLabels, weekdays, type Weekday } from "@/lib/timetable/types";
 
 const fieldClass =
   "h-auto appearance-none bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-gray-400 selection:bg-[color:revert] selection:text-[color:revert] focus:border-gray-500 focus-visible:border-gray-500 focus-visible:ring-0 aria-invalid:border-input aria-invalid:focus:border-gray-500 aria-invalid:focus-visible:border-gray-500";
 const labelClass = "mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400";
+
+/** 칩은 hover 때 색이 바뀌지 않고, 누르면 전경색으로 채워진다. */
+function chipClass(pressed: boolean): string {
+  const base =
+    "h-auto min-w-0 text-xs font-normal whitespace-normal transition-none hover:bg-transparent focus-visible:border-input focus-visible:ring-2 focus-visible:ring-gray-500";
+  return pressed
+    ? base
+    : `${base} text-gray-700 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300`;
+}
 
 /** 공강일은 주말을 뺀 월~금만 고른다. */
 const selectableDays = weekdays.filter((day) => day !== "SATURDAY" && day !== "SUNDAY");
@@ -29,12 +38,12 @@ export default function ConstraintsPanel() {
   const { minCredits, maxCredits } = constraints;
   const invalidRange = minCredits !== null && maxCredits !== null && minCredits > maxCredits;
 
-  const toggleFreeDay = (day: Weekday) => {
+  const setFreeDay = (day: Weekday, pressed: boolean) => {
     setConstraints((previous) => ({
       ...previous,
-      freeDays: previous.freeDays.includes(day)
-        ? previous.freeDays.filter((selected) => selected !== day)
-        : [...previous.freeDays, day],
+      freeDays: pressed
+        ? [...previous.freeDays.filter((selected) => selected !== day), day]
+        : previous.freeDays.filter((selected) => selected !== day),
     }));
   };
 
@@ -46,15 +55,16 @@ export default function ConstraintsPanel() {
         <legend className={labelClass}>공강일</legend>
         <div className="flex flex-wrap gap-1.5">
           {selectableDays.map((day) => (
-            <ToggleChip
+            <Toggle
               key={day}
+              variant="outline"
               pressed={constraints.freeDays.includes(day)}
-              onToggle={() => toggleFreeDay(day)}
-              label={`공강일 ${weekdayLabels[day]}`}
-              className="h-8 w-8"
+              onPressedChange={(pressed) => setFreeDay(day, pressed)}
+              aria-label={`공강일 ${weekdayLabels[day]}`}
+              className={`${chipClass(constraints.freeDays.includes(day))} h-8 w-8 px-0`}
             >
               {weekdayLabels[day]}
-            </ToggleChip>
+            </Toggle>
           ))}
         </div>
       </fieldset>

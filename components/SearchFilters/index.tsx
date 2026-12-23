@@ -4,10 +4,10 @@ import { Button } from "@dohun0310/components/button";
 import { Card } from "@dohun0310/components/card";
 import { Input } from "@dohun0310/components/input";
 import { NativeSelect } from "@dohun0310/components/native-select";
+import { Toggle } from "@dohun0310/components/toggle";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import ToggleChip from "@/components/ToggleChip";
 import type { CatalogFilter, CatalogFilters } from "@/lib/contracts/course-catalog";
 import { weekdayLabels, weekdays } from "@/lib/timetable/types";
 
@@ -40,6 +40,15 @@ function selectClass(): string {
 const selectWrapperClass =
   "[&>[data-slot=native-select-wrapper]]:static [&>[data-slot=native-select-wrapper]]:w-full";
 
+/** 칩은 hover 때 색이 바뀌지 않고, 누르면 전경색으로 채워진다. */
+function chipClass(pressed: boolean): string {
+  const base =
+    "h-auto min-w-0 text-xs font-normal whitespace-normal transition-none hover:bg-transparent focus-visible:border-input focus-visible:ring-2 focus-visible:ring-gray-500";
+  return pressed
+    ? base
+    : `${base} text-gray-700 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300`;
+}
+
 function labelClass(): string {
   return "mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400";
 }
@@ -64,7 +73,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
   const selectedDays = listOf("day");
 
   /**
-   * 칩은 폼 값이지만 클릭으로 다루면 iOS에서 엉뚱한 칩이 켜진다(ToggleChip 주석 참고).
+   * 칩은 폼 값이지만 클릭으로 다루면 iOS에서 엉뚱한 칩이 켜진다(공용 Toggle 주석 참고).
    * 그래서 선택 상태를 직접 들고 있다가 hidden input으로 폼에 실어 보낸다. 검색이 끝나 URL이
    * 바뀌면 그 URL을 다시 정답으로 삼는다.
    */
@@ -78,12 +87,12 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     setChips({ urlKey, categories: selectedCategories, days: selectedDays });
   }
 
-  const toggleChip = (key: "categories" | "days", value: string) => {
+  const setChip = (key: "categories" | "days", value: string, pressed: boolean) => {
     setChips((previous) => ({
       ...previous,
-      [key]: previous[key].includes(value)
-        ? previous[key].filter((selected) => selected !== value)
-        : [...previous[key], value],
+      [key]: pressed
+        ? [...previous[key].filter((selected) => selected !== value), value]
+        : previous[key].filter((selected) => selected !== value),
     }));
   };
 
@@ -335,15 +344,16 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           <legend className={labelClass()}>이수구분</legend>
           <div className="flex flex-wrap gap-1.5">
             {filters.categories.map((category) => (
-              <ToggleChip
+              <Toggle
                 key={category.id}
+                variant="outline"
                 pressed={chips.categories.includes(category.id)}
-                onToggle={() => toggleChip("categories", category.id)}
-                label={`이수구분 ${category.label}`}
-                className="gap-1.5 px-2.5 py-1"
+                onPressedChange={(pressed) => setChip("categories", category.id, pressed)}
+                aria-label={`이수구분 ${category.label}`}
+                className={`${chipClass(chips.categories.includes(category.id))} gap-1.5 px-2.5 py-1`}
               >
                 {category.label} ({category.count})
-              </ToggleChip>
+              </Toggle>
             ))}
           </div>
           {orderedCategories.map((category) => (
@@ -355,15 +365,16 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           <legend className={labelClass()}>요일</legend>
           <div className="flex flex-wrap gap-1.5">
             {weekdays.map((day) => (
-              <ToggleChip
+              <Toggle
                 key={day}
+                variant="outline"
                 pressed={chips.days.includes(day)}
-                onToggle={() => toggleChip("days", day)}
-                label={`요일 ${weekdayLabels[day]}`}
-                className="h-8 w-8"
+                onPressedChange={(pressed) => setChip("days", day, pressed)}
+                aria-label={`요일 ${weekdayLabels[day]}`}
+                className={`${chipClass(chips.days.includes(day))} h-8 w-8 px-0`}
               >
                 {weekdayLabels[day]}
-              </ToggleChip>
+              </Toggle>
             ))}
           </div>
           {orderedDays.map((day) => (
