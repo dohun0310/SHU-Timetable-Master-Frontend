@@ -3,6 +3,7 @@ import "server-only";
 import {
   CatalogUnavailableError,
   InvalidQueryError,
+  MissingCoursesError,
   UnschedulableCoursesError,
   type FieldIssue,
 } from "../contracts/errors";
@@ -44,6 +45,22 @@ function isCourseRefs(details: unknown): details is Array<{ id: string; name: st
   );
 }
 
+/** 찾을 수 없는 강좌는 카탈로그에 없으므로 이름 없이 id만 온다. 이름이 있으면 시간을 모르는 강좌다. */
+function isMissingCourseRefs(details: unknown): details is Array<{ id: string }> {
+  return (
+    Array.isArray(details) &&
+    details.length > 0 &&
+    details.every(
+      (item) =>
+        typeof item === "object" &&
+        item !== null &&
+        "id" in item &&
+        typeof item.id === "string" &&
+        !("name" in item),
+    )
+  );
+}
+
 /** 백엔드의 에러 응답을 도메인 에러로 바꾼다. 백엔드 스키마는 이 폴더 밖으로 새어나가지 않는다. */
 async function toDomainError(response: Response): Promise<Error> {
   let body: BackendError = {};
@@ -61,6 +78,9 @@ async function toDomainError(response: Response): Promise<Error> {
   }
   if (response.status === 400 && isCourseRefs(details)) {
     return new UnschedulableCoursesError(message, details);
+  }
+  if (response.status === 400 && isMissingCourseRefs(details)) {
+    return new MissingCoursesError(message, details.map(({ id }) => id));
   }
   if (response.status === 400) {
     return new InvalidQueryError(message, isFieldIssues(details) ? details : []);

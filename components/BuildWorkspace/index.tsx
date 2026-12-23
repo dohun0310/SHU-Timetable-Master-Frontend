@@ -10,7 +10,7 @@ import CandidateNav from "@/components/CandidateNav";
 import ConstraintsPanel from "@/components/ConstraintsPanel";
 import ExportButtons from "@/components/ExportButtons";
 import TimetableBoard from "@/components/TimetableBoard";
-import type { GenerateResult } from "@/lib/contracts/timetable-maker";
+import { generateLimits, type GenerateResult } from "@/lib/contracts/timetable-maker";
 import { conflictingCourseIds } from "@/lib/timetable/conflict";
 import { unschedulableCourses } from "@/lib/timetable/schedulability";
 import {
@@ -24,6 +24,8 @@ import {
 const candidateLimit = 20;
 
 type Feedback =
+  | { kind: "tooLarge"; message: string }
+  | { kind: "missing"; courseIds: string[] }
   | { kind: "unschedulable"; courses: Course[] }
   | { kind: "empty" }
   | { kind: "truncated" }
@@ -87,10 +89,44 @@ function Notice({ children }: { children: React.ReactNode }) {
 function FeedbackNotice({
   feedback,
   constraints,
+  courses,
+  onRemoveMissing,
 }: {
   feedback: Feedback;
   constraints: Constraints;
+  courses: Record<string, Course>;
+  onRemoveMissing: (courseIds: string[]) => void;
 }) {
+  /** 백엔드는 id만 알려준다. 이름은 담을 때 찍어 둔 스냅샷에서 찾는다. */
+  if (feedback.kind === "missing") {
+    const names = feedback.courseIds.map((courseId) => {
+      const course = courses[courseId];
+      return course ? `${course.name} ${course.classNumber}분반` : courseId;
+    });
+    return (
+      <Notice>
+        <p className="font-medium">지금은 개설 목록에 없는 강좌가 바구니에 있습니다</p>
+        <p className="mt-1.5 text-xs">{names.join(", ")}</p>
+        <button
+          type="button"
+          onClick={() => onRemoveMissing(feedback.courseIds)}
+          className="mt-2 rounded-md border border-orange-300 px-3 py-1 text-xs font-medium dark:border-orange-800"
+        >
+          바구니에서 빼기
+        </button>
+      </Notice>
+    );
+  }
+
+  if (feedback.kind === "tooLarge") {
+    return (
+      <Notice>
+        <p className="font-medium">한 번에 조합할 수 있는 양을 넘었습니다</p>
+        <p className="mt-1.5 text-xs">{feedback.message}</p>
+      </Notice>
+    );
+  }
+
   if (feedback.kind === "unschedulable") {
     return (
       <Notice>
@@ -151,6 +187,7 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
   const [savedName, setSavedName] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const { removeCourse } = useBasket();
 
   const basketCourses = baskets.flatMap((basket) =>
     basket.courseIds
@@ -218,7 +255,36 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
     setBoardCourseIds((current) => current.filter((placed) => placed !== courseId));
   };
 
+  /** 백엔드 카탈로그에서 사라진 강좌를 담겨 있는 바구니에서 모두 뺀다. */
+  const removeMissing = (courseIds: string[]) => {
+    for (const basket of baskets) {
+      for (const courseId of basket.courseIds) {
+        if (courseIds.includes(courseId)) removeCourse(basket.id, courseId);
+      }
+    }
+  };
+
+  /** 백엔드 상한을 넘는 요청은 보내 봐야 400으로 돌아온다. 무엇을 줄여야 하는지 미리 알려준다. */
+  const limitMessage = (): string | null => {
+    if (baskets.length > generateLimits.baskets) {
+      return `바구니는 ${generateLimits.baskets}개까지 조합할 수 있습니다. 지금 ${baskets.length}개이므로 ${baskets.length - generateLimits.baskets}개를 빼주세요.`;
+    }
+    const crowded = baskets.find(
+      (basket) => basket.courseIds.length > generateLimits.sectionsPerBasket,
+    );
+    if (crowded) {
+      return `바구니 하나에는 분반을 ${generateLimits.sectionsPerBasket}개까지 담을 수 있습니다. ‘${crowded.label}’ 바구니에 ${crowded.courseIds.length}개가 있습니다.`;
+    }
+    return null;
+  };
+
   const generate = () => {
+    const overLimit = limitMessage();
+    if (overLimit !== null) {
+      setOutcome({ signature, result: null, feedback: { kind: "tooLarge", message: overLimit } });
+      return;
+    }
+
     /** 백엔드가 400으로 거절할 강좌는 담는 시점에 이미 알 수 있다. 부르지 않고 먼저 막는다. */
     const unschedulable = unschedulableCourses(basketCourses);
     if (unschedulable.length > 0) {
@@ -272,7 +338,9 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
                     .map(({ id }) => courses[id])
                     .filter((course): course is Course => Boolean(course)),
                 }
-              : { kind: generated.kind, message: generated.message },
+              : generated.kind === "missing"
+                ? { kind: "missing", courseIds: generated.courseIds }
+                : { kind: generated.kind, message: generated.message },
         });
         return;
       }
@@ -354,7 +422,14 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
           <Notice>조건이 바뀌었습니다. 보드는 그대로 두었으니 필요하면 다시 조합해주세요.</Notice>
         ) : null}
 
-        {feedback ? <FeedbackNotice feedback={feedback} constraints={constraints} /> : null}
+        {feedback ? (
+          <FeedbackNotice
+            feedback={feedback}
+            constraints={constraints}
+            courses={courses}
+            onRemoveMissing={removeMissing}
+          />
+        ) : null}
 
         {result ? (
           <>
