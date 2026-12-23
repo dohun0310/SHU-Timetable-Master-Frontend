@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "@dohun0310/components/styles.css";
 @source not "../node_modules/@dohun0310/components/dist/components";
-@source "../node_modules/@dohun0310/components/dist/components/ui/{alert,alert-dialog,badge,button,card,collapsible,empty,input,item,label,native-select,pagination,separator,skeleton,spinner,toggle,tooltip}.js";
+@source "../node_modules/@dohun0310/components/dist/components/ui/{alert,alert-dialog,badge,button,card,collapsible,empty,icon,input,item,label,native-select,pagination,separator,skeleton,spinner,toggle,tooltip}.js";
 
 @theme inline {
   --text-2xs: 0.625rem;

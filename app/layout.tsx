@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 import Providers from "@/app/providers";
+import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { createCourseCatalog } from "@/lib/catalog";
 import { semesterKeyOf } from "@/lib/timetable/semester";
@@ -42,6 +43,7 @@ export default async function RootLayout({
         <Providers semesterKey={semester ? semesterKeyOf(semester) : null}>
           <Header semester={semester} />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+          <Footer />
         </Providers>
       </body>
     </html>
