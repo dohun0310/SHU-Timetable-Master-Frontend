@@ -1,3 +1,5 @@
+import { Skeleton } from "@dohun0310/components/skeleton";
+
 import CourseCard from "@/components/CourseCard";
 import type { CoursePage } from "@/lib/contracts/course-catalog";
 
@@ -34,10 +36,9 @@ export function CourseListSkeleton() {
       <p className="text-sm text-gray-500 dark:text-gray-400">강좌를 불러오는 중입니다…</p>
       <ul className="flex flex-col gap-2">
         {Array.from({ length: 6 }, (_, index) => (
-          <li
-            key={index}
-            className="bg-foreground/5 h-28 animate-pulse rounded-lg border border-gray-100 dark:border-gray-800"
-          />
+          <li key={index}>
+            <Skeleton className="bg-foreground/5 h-28 rounded-lg border border-gray-100 dark:border-gray-800" />
+          </li>
         ))}
       </ul>
     </div>
