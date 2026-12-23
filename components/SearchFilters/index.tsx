@@ -3,6 +3,7 @@
 import { Button } from "@dohun0310/components/button";
 import { Card } from "@dohun0310/components/card";
 import { Input } from "@dohun0310/components/input";
+import { Label } from "@dohun0310/components/label";
 import { NativeSelect } from "@dohun0310/components/native-select";
 import { Toggle } from "@dohun0310/components/toggle";
 import { useMemo, useState, type FormEvent } from "react";
@@ -191,9 +192,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
-            <label className={labelClass()} htmlFor="filter-q">
+            <Label className={labelClass()} htmlFor="filter-q">
               검색어
-            </label>
+            </Label>
             <Input
               id="filter-q"
               name="q"
@@ -205,9 +206,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           </div>
 
           <div className={selectWrapperClass}>
-            <label className={labelClass()} htmlFor="filter-department">
+            <Label className={labelClass()} htmlFor="filter-department">
               학과
-            </label>
+            </Label>
             <NativeSelect
               id="filter-department"
               name="department"
@@ -224,9 +225,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           </div>
 
           <div className={selectWrapperClass}>
-            <label className={labelClass()} htmlFor="filter-sort">
+            <Label className={labelClass()} htmlFor="filter-sort">
               정렬
-            </label>
+            </Label>
             <NativeSelect
               id="filter-sort"
               name="sort"
@@ -242,9 +243,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           </div>
 
           <div>
-            <label className={labelClass()} htmlFor="filter-major">
+            <Label className={labelClass()} htmlFor="filter-major">
               전공 (입력해 검색)
-            </label>
+            </Label>
             <Input
               id="filter-major"
               name="major"
@@ -261,9 +262,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           </div>
 
           <div>
-            <label className={labelClass()} htmlFor="filter-professor">
+            <Label className={labelClass()} htmlFor="filter-professor">
               교수 (입력해 검색)
-            </label>
+            </Label>
             <Input
               id="filter-professor"
               name="professor"
@@ -283,9 +284,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className={labelClass()} htmlFor="filter-start-after">
+              <Label className={labelClass()} htmlFor="filter-start-after">
                 시작 시각 이후
-              </label>
+              </Label>
               <Input
                 id="filter-start-after"
                 name="startAfter"
@@ -295,9 +296,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               />
             </div>
             <div>
-              <label className={labelClass()} htmlFor="filter-end-before">
+              <Label className={labelClass()} htmlFor="filter-end-before">
                 종료 시각 이전
-              </label>
+              </Label>
               <Input
                 id="filter-end-before"
                 name="endBefore"
@@ -310,9 +311,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className={labelClass()} htmlFor="filter-min-credits">
+              <Label className={labelClass()} htmlFor="filter-min-credits">
                 최소 학점
-              </label>
+              </Label>
               <Input
                 id="filter-min-credits"
                 name="minCredits"
@@ -324,9 +325,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               />
             </div>
             <div>
-              <label className={labelClass()} htmlFor="filter-max-credits">
+              <Label className={labelClass()} htmlFor="filter-max-credits">
                 최대 학점
-              </label>
+              </Label>
               <Input
                 id="filter-max-credits"
                 name="maxCredits"
