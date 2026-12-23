@@ -4,6 +4,7 @@ import { Alert } from "@dohun0310/components/alert";
 import { Badge } from "@dohun0310/components/badge";
 import { Button } from "@dohun0310/components/button";
 import { Card } from "@dohun0310/components/card";
+import { Empty, EmptyDescription } from "@dohun0310/components/empty";
 import { cn } from "cn";
 import { useState } from "react";
 
@@ -228,9 +229,11 @@ export default function BasketPanel({
       )}
 
       {baskets.length === 0 ? (
-        <p className="rounded-md border border-dashed border-gray-200 px-3 py-6 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
-          담은 강좌가 없습니다. 듣고 싶은 강좌를 바구니에 담아보세요.
-        </p>
+        <Empty className="flex-none gap-0 rounded-md border border-gray-200 px-3 py-6 md:px-3 md:py-6 dark:border-gray-700">
+          <EmptyDescription className="text-xs">
+            담은 강좌가 없습니다. 듣고 싶은 강좌를 바구니에 담아보세요.
+          </EmptyDescription>
+        </Empty>
       ) : (
         <ul className="flex flex-col gap-2">
           {baskets.map((basket) => (

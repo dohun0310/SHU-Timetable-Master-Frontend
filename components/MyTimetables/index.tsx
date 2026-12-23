@@ -2,6 +2,7 @@
 
 import { Alert } from "@dohun0310/components/alert";
 import { Card } from "@dohun0310/components/card";
+import { Empty, EmptyDescription } from "@dohun0310/components/empty";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -10,6 +11,9 @@ import ExportButtons from "@/components/ExportButtons";
 import SavedList from "@/components/SavedList";
 import TimetableBoard from "@/components/TimetableBoard";
 import type { SweepReport } from "@/lib/contracts/timetable-shelf";
+
+const emptyClass =
+  "flex-none gap-0 border border-gray-200 px-3 py-10 md:px-3 md:py-10 dark:border-gray-700";
 
 /** 저장된 시간표만 정리된 경우와 바구니까지 정리된 경우의 문구가 달라야 한다. */
 function sweptText(swept: SweepReport): string | null {
@@ -47,13 +51,15 @@ export default function MyTimetables() {
       ) : null}
 
       {timetables.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-gray-200 px-3 py-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
-          저장된 시간표가 없습니다.{" "}
-          <Link href="/build" className="text-foreground font-medium underline">
-            시간표 만들기
-          </Link>
-          에서 만들어보세요.
-        </p>
+        <Empty className={emptyClass}>
+          <EmptyDescription className="text-sm">
+            저장된 시간표가 없습니다.{" "}
+            <Link href="/build" className="text-foreground font-medium underline">
+              시간표 만들기
+            </Link>
+            에서 만들어보세요.
+          </EmptyDescription>
+        </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[19rem_1fr]">
           <Card className="block bg-foreground/5 p-4 lg:sticky lg:top-20 lg:self-start">
@@ -74,9 +80,11 @@ export default function MyTimetables() {
                 <ExportButtons courses={opened.courses} name={opened.name} />
               </div>
             ) : (
-              <p className="rounded-lg border border-dashed border-gray-200 px-3 py-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
-                왼쪽에서 시간표를 골라 열어보세요.
-              </p>
+              <Empty className={emptyClass}>
+                <EmptyDescription className="text-sm">
+                  왼쪽에서 시간표를 골라 열어보세요.
+                </EmptyDescription>
+              </Empty>
             )}
           </div>
         </div>

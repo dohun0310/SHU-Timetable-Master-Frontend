@@ -1,3 +1,4 @@
+import { Empty, EmptyDescription } from "@dohun0310/components/empty";
 import { Skeleton } from "@dohun0310/components/skeleton";
 
 import CourseCard from "@/components/CourseCard";
@@ -6,9 +7,9 @@ import type { CoursePage } from "@/lib/contracts/course-catalog";
 export default function CourseList({ page }: { page: CoursePage }) {
   if (page.courses.length === 0) {
     return (
-      <div className="bg-foreground/5 rounded-lg border border-dashed border-gray-200 p-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
-        조건에 맞는 강좌가 없습니다.
-      </div>
+      <Empty className="bg-foreground/5 flex-none gap-0 border border-gray-200 p-10 md:p-10 dark:border-gray-700">
+        <EmptyDescription className="text-sm">조건에 맞는 강좌가 없습니다.</EmptyDescription>
+      </Empty>
     );
   }
 
