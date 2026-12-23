@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -141,14 +142,15 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     <section className="bg-foreground/5 rounded-lg border border-gray-100 p-4 dark:border-gray-800">
       <div className="flex items-center justify-between md:mb-3">
         <h2 className="text-sm font-semibold">검색 조건</h2>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => setOpen((previous) => !previous)}
           aria-expanded={open}
-          className="rounded-md border border-gray-200 px-2.5 py-1 text-xs text-gray-600 md:hidden dark:border-gray-700 dark:text-gray-300"
+          className="h-auto bg-transparent px-2.5 py-1 text-xs font-normal text-gray-600 hover:bg-transparent hover:text-gray-600 md:hidden dark:text-gray-300 dark:hover:text-gray-300 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input"
         >
           {open ? "접기" : `펼치기${activeCount > 0 ? ` (${activeCount})` : ""}`}
-        </button>
+        </Button>
       </div>
 
       {/* 패널이 접혀도 보여야 하므로 form 바깥에 둔다. */}
@@ -359,19 +361,17 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
         </fieldset>
 
         <div className="mt-4 flex gap-2">
-          <button
-            type="submit"
-            className="bg-foreground text-background hover:bg-foreground/85 rounded-md px-4 py-2 text-sm font-medium"
-          >
+          <Button type="submit" className="h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
             검색
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             onClick={handleReset}
-            className="hover:bg-foreground/10 rounded-md border border-gray-200 px-4 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-300"
+            className="h-auto bg-transparent font-normal text-gray-700 hover:bg-foreground/10 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input"
           >
             초기화
-          </button>
+          </Button>
         </div>
       </form>
     </section>

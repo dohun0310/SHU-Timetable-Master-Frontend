@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
+
 /** 저장본이 깨져 렌더가 터진 경우에도 사용자가 DevTools 없이 빠져나올 수 있어야 한다. */
 export default function RecoveryScreen({
   onRetry,
@@ -22,20 +24,17 @@ export default function RecoveryScreen({
         시작합니다. 확정한 시간표는 지우지 않습니다.
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <button
-          type="button"
-          onClick={clearAndRestart}
-          className="bg-foreground text-background hover:bg-foreground/85 rounded-md px-4 py-2 text-sm font-medium"
-        >
+        <Button type="button" onClick={clearAndRestart} className="h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
           바구니 비우고 새로 시작
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="outline"
           onClick={onRetry}
-          className="rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-500 dark:border-gray-700 dark:text-gray-400"
+          className="h-auto bg-transparent text-gray-500 hover:bg-transparent hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input"
         >
           다시 시도
-        </button>
+        </Button>
       </div>
     </div>
   );

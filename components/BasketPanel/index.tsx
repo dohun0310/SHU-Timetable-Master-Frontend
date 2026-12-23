@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
 import { useState } from "react";
 
 import { useBasket } from "@/components/BasketProvider";
@@ -33,28 +34,30 @@ function BasketSection({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {onPlace ? (
-            <button
+            <Button
               type="button"
+              variant={placed ? "default" : "outline"}
               onClick={() => onPlace(course.id)}
               aria-pressed={placed}
               className={cn(
-                "rounded px-1.5 py-0.5 text-xs font-medium",
+                "h-auto rounded px-1.5 py-0.5 text-xs transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input",
                 placed
-                  ? "bg-foreground text-background"
-                  : "border border-gray-200 dark:border-gray-700",
+                  ? "hover:bg-primary"
+                  : "bg-transparent hover:bg-transparent hover:text-current",
               )}
             >
               {placed ? "보드에서 빼기" : "보드에 넣기"}
-            </button>
+            </Button>
           ) : null}
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={onRemove}
             aria-label={`${course.name} ${course.classNumber}분반 빼기`}
-            className="hover:bg-foreground/10 rounded px-1.5 py-0.5 text-xs text-gray-500 dark:text-gray-400"
+            className="px-1.5 py-0.5 h-auto rounded font-normal hover:bg-foreground/10 text-xs text-gray-500 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
           >
             빼기
-          </button>
+          </Button>
         </div>
       </div>
       {isSchedulable(course) ? null : (
@@ -118,27 +121,29 @@ function BasketItem({
           </span>
         </button>
 
-        <button
+        <Button
           type="button"
+          variant={basket.required ? "default" : "outline"}
           onClick={() => toggleRequired(basket.id)}
           aria-pressed={basket.required}
           className={cn(
-            "shrink-0 rounded px-2 py-1 text-xs font-medium",
+            "h-auto rounded px-2 py-1 text-xs transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input",
             basket.required
-              ? "bg-foreground text-background"
-              : "border border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400",
+              ? "hover:bg-primary"
+              : "bg-transparent text-gray-500 hover:bg-transparent hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400",
           )}
         >
           필수
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
           onClick={() => removeBasket(basket.id)}
           aria-label={`${basketName} 바구니 삭제`}
-          className="hover:bg-foreground/10 shrink-0 rounded px-1.5 py-1 text-xs text-gray-500 dark:text-gray-400"
+          className="px-1.5 py-1 h-auto rounded font-normal hover:bg-foreground/10 text-xs text-gray-500 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
         >
           삭제
-        </button>
+        </Button>
       </div>
 
       {open ? (

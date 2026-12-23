@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
 import { useState } from "react";
 
 import { exportTimetablePdf, exportTimetablePng } from "@/lib/export";
@@ -21,16 +22,28 @@ export default function ExportButtons({ courses, name }: { courses: Course[]; na
   };
 
   const buttonClass =
-    "rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium enabled:hover:bg-foreground/10 disabled:text-gray-400 dark:border-gray-700 dark:disabled:text-gray-600";
+    "h-auto bg-transparent px-3 py-1.5 text-xs hover:bg-foreground/10 disabled:text-gray-400 disabled:opacity-100 dark:disabled:text-gray-600 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={() => run("png")} disabled={disabled} className={buttonClass}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => run("png")}
+        disabled={disabled}
+        className={buttonClass}
+      >
         PNG로 저장
-      </button>
-      <button type="button" onClick={() => run("pdf")} disabled={disabled} className={buttonClass}>
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => run("pdf")}
+        disabled={disabled}
+        className={buttonClass}
+      >
         PDF로 저장
-      </button>
+      </Button>
       {failed ? (
         <p role="status" className="text-xs text-gray-500 dark:text-gray-400">
           내보내지 못했습니다. 다시 시도해주세요.

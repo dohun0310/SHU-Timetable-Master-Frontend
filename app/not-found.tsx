@@ -1,3 +1,4 @@
+import { Button } from "@dohun0310/components/button";
 import Link from "next/link";
 
 export default function NotFound() {
@@ -8,12 +9,9 @@ export default function NotFound() {
         요청하신 경로를 찾을 수 없습니다. 주소를 확인하거나, 저장된 바구니를 비우고 처음부터 다시 시작해 보세요.
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <Link
-          href="/"
-          className="bg-foreground text-background hover:bg-foreground/85 rounded-md px-4 py-2 text-sm font-medium"
-        >
-          홈으로 돌아가기
-        </Link>
+        <Button asChild className="h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
+          <Link href="/">홈으로 돌아가기</Link>
+        </Button>
       </div>
     </div>
   );

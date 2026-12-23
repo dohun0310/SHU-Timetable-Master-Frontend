@@ -1,3 +1,4 @@
+import { Button } from "@dohun0310/components/button";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -24,12 +25,9 @@ function CatalogUnavailable() {
       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
         잠시 후 다시 시도해주세요. 저장한 시간표는 지금도 확인할 수 있습니다.
       </p>
-      <Link
-        href="/my"
-        className="bg-foreground text-background hover:bg-foreground/85 mt-4 inline-block rounded-md px-4 py-2 text-sm font-medium"
-      >
-        내 시간표 보기
-      </Link>
+      <Button asChild className="mt-4 h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
+        <Link href="/my">내 시간표 보기</Link>
+      </Button>
     </div>
   );
 }

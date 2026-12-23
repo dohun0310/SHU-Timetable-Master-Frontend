@@ -1,7 +1,9 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
+
 const buttonClass =
-  "rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium disabled:text-gray-400 enabled:hover:bg-foreground/10 dark:border-gray-700 dark:disabled:text-gray-600";
+  "h-auto bg-transparent px-3 py-1.5 hover:bg-foreground/10 disabled:text-gray-400 disabled:opacity-100 dark:disabled:text-gray-600 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input";
 
 export default function CandidateNav({
   index,
@@ -23,17 +25,24 @@ export default function CandidateNav({
           후보 {index + 1} / {total}
         </p>
         <div className="flex gap-1.5">
-          <button type="button" onClick={onPrev} disabled={index === 0} className={buttonClass}>
-            이전
-          </button>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            onClick={onPrev}
+            disabled={index === 0}
+            className={buttonClass}
+          >
+            이전
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
             onClick={onNext}
             disabled={index >= total - 1}
             className={buttonClass}
           >
             다음
-          </button>
+          </Button>
         </div>
       </div>
 

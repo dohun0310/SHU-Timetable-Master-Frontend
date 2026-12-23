@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
+
 import type { Course } from "@/lib/timetable/types";
 import { professorText } from "@/lib/utils/course-format";
 
@@ -27,14 +29,15 @@ export default function UnscheduledList({
               {course.classNumber}분반 · {professorText(course)} · {course.credits}학점
             </span>
             {onRemove ? (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => onRemove(course.id)}
                 aria-label={`${course.name} 빼기`}
-                className="hover:bg-foreground/10 rounded px-1 text-gray-500 dark:text-gray-400"
+                className="px-1 py-0 h-auto rounded font-normal hover:bg-foreground/10 text-xs text-gray-500 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
               >
                 ×
-              </button>
+              </Button>
             ) : null}
           </li>
         ))}
