@@ -5,7 +5,8 @@ import { Separator } from "@dohun0310/components/separator";
 const links = [
   { label: "프론트엔드", href: "https://github.com/dohun0310/SHU-Timetable-Master-Frontend", github: true },
   { label: "백엔드", href: "https://github.com/dohun0310/SHU-Timetable-Master-Backend", github: true },
-  { label: "개인정보처리방침", href: "https://privacy.d3h1.com" },
+  { label: "개인정보 처리방침", href: "https://policy.d3h1.com/privacy" },
+  { label: "이용약관", href: "https://policy.d3h1.com/terms" },
   { label: "개발자 블로그", href: "https://blog.d3h1.com" },
   { label: "이력서", href: "https://resume.d3h1.com" },
 ];
