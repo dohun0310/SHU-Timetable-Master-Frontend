@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "@dohun0310/components/styles.css";
 @source not "../node_modules/@dohun0310/components/dist/components";
-@source "../node_modules/@dohun0310/components/dist/components/ui/{alert,badge,button,card,empty,input,native-select,pagination,skeleton,toggle}.js";
+@source "../node_modules/@dohun0310/components/dist/components/ui/{alert,badge,button,card,empty,input,native-select,pagination,skeleton,spinner,toggle}.js";
 
 @theme inline {
   --text-2xs: 0.625rem;
