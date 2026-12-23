@@ -3,6 +3,7 @@
 import { Alert } from "@dohun0310/components/alert";
 import { Card } from "@dohun0310/components/card";
 import { Input } from "@dohun0310/components/input";
+import { Label } from "@dohun0310/components/label";
 import { Toggle } from "@dohun0310/components/toggle";
 
 import { useBasket } from "@/components/BasketProvider";
@@ -71,9 +72,9 @@ export default function ConstraintsPanel() {
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div>
-          <label className={labelClass} htmlFor="constraint-avoid-before">
+          <Label className={labelClass} htmlFor="constraint-avoid-before">
             이 시각 이전 회피
-          </label>
+          </Label>
           <Input
             id="constraint-avoid-before"
             type="time"
@@ -85,9 +86,9 @@ export default function ConstraintsPanel() {
           />
         </div>
         <div>
-          <label className={labelClass} htmlFor="constraint-avoid-after">
+          <Label className={labelClass} htmlFor="constraint-avoid-after">
             이 시각 이후 회피
-          </label>
+          </Label>
           <Input
             id="constraint-avoid-after"
             type="time"
@@ -99,9 +100,9 @@ export default function ConstraintsPanel() {
           />
         </div>
         <div>
-          <label className={labelClass} htmlFor="constraint-min-credits">
+          <Label className={labelClass} htmlFor="constraint-min-credits">
             최소 학점
-          </label>
+          </Label>
           <Input
             id="constraint-min-credits"
             type="number"
@@ -117,9 +118,9 @@ export default function ConstraintsPanel() {
           />
         </div>
         <div>
-          <label className={labelClass} htmlFor="constraint-max-credits">
+          <Label className={labelClass} htmlFor="constraint-max-credits">
             최대 학점
-          </label>
+          </Label>
           <Input
             id="constraint-max-credits"
             type="number"

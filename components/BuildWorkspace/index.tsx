@@ -3,6 +3,7 @@
 import { Alert } from "@dohun0310/components/alert";
 import { Button } from "@dohun0310/components/button";
 import { Input } from "@dohun0310/components/input";
+import { Spinner } from "@dohun0310/components/spinner";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -412,8 +413,10 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
             type="button"
             onClick={generate}
             disabled={!ready || pending}
-            className="h-auto hover:bg-foreground/85 disabled:bg-gray-200 disabled:text-gray-500 disabled:opacity-100 dark:disabled:bg-gray-800 dark:disabled:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
+            className="h-auto has-[>svg]:px-4 hover:bg-foreground/85 disabled:bg-gray-200 disabled:text-gray-500 disabled:opacity-100 dark:disabled:bg-gray-800 dark:disabled:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
           >
+            {/* 버튼 문구가 이미 진행 중임을 알리므로 회전 아이콘은 보조 기술에 다시 읽히지 않게 한다. */}
+            {pending ? <Spinner aria-hidden="true" /> : null}
             {pending ? "조합하는 중..." : "자동 조합"}
           </Button>
           <p className="text-xs text-gray-500 dark:text-gray-400">

@@ -1,6 +1,8 @@
 "use client";
 
 import { Button } from "@dohun0310/components/button";
+import { Separator } from "@dohun0310/components/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@dohun0310/components/tooltip";
 
 import type { Course } from "@/lib/timetable/types";
 import { professorText } from "@/lib/utils/course-format";
@@ -16,7 +18,8 @@ export default function UnscheduledList({
   if (courses.length === 0) return null;
 
   return (
-    <section className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800">
+    <section className="mt-3">
+      <Separator className="mb-3" />
       <h3 className="text-xs font-semibold">시간 미지정</h3>
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {courses.map((course) => (
@@ -29,15 +32,20 @@ export default function UnscheduledList({
               {course.classNumber}분반 · {professorText(course)} · {course.credits}학점
             </span>
             {onRemove ? (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => onRemove(course.id)}
-                aria-label={`${course.name} 빼기`}
-                className="px-1 py-0 h-auto rounded font-normal hover:bg-foreground/10 text-xs text-gray-500 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
-              >
-                ×
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => onRemove(course.id)}
+                    aria-label={`${course.name} 빼기`}
+                    className="px-1 py-0 h-auto rounded font-normal hover:bg-foreground/10 text-xs text-gray-500 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
+                  >
+                    ×
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{course.name} 빼기</TooltipContent>
+              </Tooltip>
             ) : null}
           </li>
         ))}
