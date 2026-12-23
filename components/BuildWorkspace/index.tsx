@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@dohun0310/components/button";
+import { Input } from "@dohun0310/components/input";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -458,13 +459,13 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
 
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <Input
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={defaultName()}
               aria-label="시간표 이름"
-              className="bg-background w-48 rounded-md border border-gray-200 px-2.5 py-1.5 text-sm dark:border-gray-700"
+              className="h-auto w-48 bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-current/50 selection:bg-[color:revert] selection:text-[color:revert] focus-visible:border-input focus-visible:ring-0 focus-visible:[outline-style:auto]"
             />
             <Button
               type="button"

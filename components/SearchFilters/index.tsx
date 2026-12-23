@@ -1,6 +1,8 @@
 "use client";
 
 import { Button } from "@dohun0310/components/button";
+import { Input } from "@dohun0310/components/input";
+import { NativeSelect } from "@dohun0310/components/native-select";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -26,8 +28,16 @@ function useLabelIndex(options: CatalogFilter[]) {
 }
 
 function fieldClass(): string {
-  return "bg-background w-full appearance-none rounded-md border border-gray-200 px-2.5 py-1.5 text-sm placeholder:text-gray-400 focus:border-gray-500 focus:outline-none dark:border-gray-700";
+  return "h-auto appearance-none bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-gray-400 selection:bg-[color:revert] selection:text-[color:revert] focus:border-gray-500 focus-visible:border-gray-500 focus-visible:ring-0";
 }
+
+/** 앱의 선택 상자는 화살표 없이 칸 너비를 채운다. */
+function selectClass(): string {
+  return `${fieldClass()} [&+svg]:hidden`;
+}
+
+const selectWrapperClass =
+  "[&>[data-slot=native-select-wrapper]]:static [&>[data-slot=native-select-wrapper]]:w-full";
 
 function labelClass(): string {
   return "mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400";
@@ -174,7 +184,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             <label className={labelClass()} htmlFor="filter-q">
               검색어
             </label>
-            <input
+            <Input
               id="filter-q"
               name="q"
               type="search"
@@ -184,15 +194,15 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             />
           </div>
 
-          <div>
+          <div className={selectWrapperClass}>
             <label className={labelClass()} htmlFor="filter-department">
               학과
             </label>
-            <select
+            <NativeSelect
               id="filter-department"
               name="department"
               defaultValue={searchParams.get("department") ?? ""}
-              className={fieldClass()}
+              className={selectClass()}
             >
               <option value="">전체</option>
               {filters.departments.map((department) => (
@@ -200,32 +210,32 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
                   {department.label} ({department.count})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
-          <div>
+          <div className={selectWrapperClass}>
             <label className={labelClass()} htmlFor="filter-sort">
               정렬
             </label>
-            <select
+            <NativeSelect
               id="filter-sort"
               name="sort"
               defaultValue={searchParams.get("sort") ?? "name"}
-              className={fieldClass()}
+              className={selectClass()}
             >
               {sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           <div>
             <label className={labelClass()} htmlFor="filter-major">
               전공 (입력해 검색)
             </label>
-            <input
+            <Input
               id="filter-major"
               name="major"
               list="major-options"
@@ -244,7 +254,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             <label className={labelClass()} htmlFor="filter-professor">
               교수 (입력해 검색)
             </label>
-            <input
+            <Input
               id="filter-professor"
               name="professor"
               list="professor-options"
@@ -266,7 +276,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               <label className={labelClass()} htmlFor="filter-start-after">
                 시작 시각 이후
               </label>
-              <input
+              <Input
                 id="filter-start-after"
                 name="startAfter"
                 type="time"
@@ -278,7 +288,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               <label className={labelClass()} htmlFor="filter-end-before">
                 종료 시각 이전
               </label>
-              <input
+              <Input
                 id="filter-end-before"
                 name="endBefore"
                 type="time"
@@ -293,7 +303,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               <label className={labelClass()} htmlFor="filter-min-credits">
                 최소 학점
               </label>
-              <input
+              <Input
                 id="filter-min-credits"
                 name="minCredits"
                 type="number"
@@ -307,7 +317,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               <label className={labelClass()} htmlFor="filter-max-credits">
                 최대 학점
               </label>
-              <input
+              <Input
                 id="filter-max-credits"
                 name="maxCredits"
                 type="number"

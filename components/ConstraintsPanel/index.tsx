@@ -1,11 +1,13 @@
 "use client";
 
+import { Input } from "@dohun0310/components/input";
+
 import { useBasket } from "@/components/BasketProvider";
 import ToggleChip from "@/components/ToggleChip";
 import { weekdayLabels, weekdays, type Weekday } from "@/lib/timetable/types";
 
 const fieldClass =
-  "bg-background w-full appearance-none rounded-md border border-gray-200 px-2.5 py-1.5 text-sm placeholder:text-gray-400 focus:border-gray-500 focus:outline-none dark:border-gray-700";
+  "h-auto appearance-none bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-gray-400 selection:bg-[color:revert] selection:text-[color:revert] focus:border-gray-500 focus-visible:border-gray-500 focus-visible:ring-0 aria-invalid:border-input aria-invalid:focus:border-gray-500 aria-invalid:focus-visible:border-gray-500";
 const labelClass = "mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400";
 
 /** 공강일은 주말을 뺀 월~금만 고른다. */
@@ -60,7 +62,7 @@ export default function ConstraintsPanel() {
           <label className={labelClass} htmlFor="constraint-avoid-before">
             이 시각 이전 회피
           </label>
-          <input
+          <Input
             id="constraint-avoid-before"
             type="time"
             value={constraints.avoidBefore ?? ""}
@@ -74,7 +76,7 @@ export default function ConstraintsPanel() {
           <label className={labelClass} htmlFor="constraint-avoid-after">
             이 시각 이후 회피
           </label>
-          <input
+          <Input
             id="constraint-avoid-after"
             type="time"
             value={constraints.avoidAfter ?? ""}
@@ -88,7 +90,7 @@ export default function ConstraintsPanel() {
           <label className={labelClass} htmlFor="constraint-min-credits">
             최소 학점
           </label>
-          <input
+          <Input
             id="constraint-min-credits"
             type="number"
             min={0}
@@ -106,7 +108,7 @@ export default function ConstraintsPanel() {
           <label className={labelClass} htmlFor="constraint-max-credits">
             최대 학점
           </label>
-          <input
+          <Input
             id="constraint-max-credits"
             type="number"
             min={0}
