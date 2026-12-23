@@ -41,6 +41,8 @@ interface BasketValue extends BasketSnapshot {
   removeCourse(basketId: string, courseId: string): void;
   removeBasket(id: string): void;
   toggleRequired(id: string): void;
+  /** 조합 결과에 실린 최신 강좌로 담아 둔 스냅샷을 바꾼다. */
+  refreshCourses(latest: Course[]): void;
   /**
    * 갱신 함수를 받는다. 렌더 시점의 제약을 바깥에서 읽어 통째로 덮으면, 다시 렌더되기 전에
    * 두 번 조작했을 때 나중 호출이 앞선 변경을 모르는 값으로 덮어써 버린다.
@@ -179,6 +181,22 @@ class BasketStore {
     });
   };
 
+  /**
+   * 백엔드는 배포 때마다 강좌를 다시 수집하므로 담을 때 찍어 둔 시간이나 강의실이 바뀔 수 있다.
+   * 담아 둔 강좌만 바꾸고, 내용이 같으면 저장하지 않는다.
+   */
+  refreshCourses = (latest: Course[]): void => {
+    const { courses } = this.snapshot;
+    const changed = latest.filter(
+      (course) =>
+        course.id in courses && JSON.stringify(courses[course.id]) !== JSON.stringify(course),
+    );
+    if (changed.length === 0) return;
+    this.commit({
+      courses: { ...courses, ...Object.fromEntries(changed.map((course) => [course.id, course])) },
+    });
+  };
+
   /** 항상 최신 스냅샷을 기준으로 계산한다. 연타해도 앞선 변경이 사라지지 않는다. */
   setConstraints = (update: (previous: Constraints) => Constraints): void => {
     this.commit({ constraints: update(this.snapshot.constraints) });
@@ -299,6 +317,7 @@ export default function BasketProvider({
       removeCourse: store.removeCourse,
       removeBasket: store.removeBasket,
       toggleRequired: store.toggleRequired,
+      refreshCourses: store.refreshCourses,
       setConstraints: store.setConstraints,
       saveTimetable: store.saveTimetable,
       removeTimetable: store.removeTimetable,

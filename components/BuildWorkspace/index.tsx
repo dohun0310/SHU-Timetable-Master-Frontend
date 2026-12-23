@@ -142,7 +142,8 @@ function FeedbackNotice({
 }
 
 export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterKey | null }) {
-  const { baskets, constraints, courses, timetables, canPersist, saveTimetable } = useBasket();
+  const { baskets, constraints, courses, timetables, canPersist, saveTimetable, refreshCourses } =
+    useBasket();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [index, setIndex] = useState(0);
   const [boardCourseIds, setBoardCourseIds] = useState<string[]>([]);
@@ -285,6 +286,8 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
         return;
       }
 
+      /** 보드, 확정, 내보내기는 스냅샷을 쓴다. 조합 결과와 어긋나지 않도록 최신 강좌로 바꿔 둔다. */
+      refreshCourses(generated.result.timetables.flatMap((timetable) => timetable.courses));
       setOutcome({ signature, result: generated.result, feedback: null });
       showCandidate(0, generated.result);
     });
