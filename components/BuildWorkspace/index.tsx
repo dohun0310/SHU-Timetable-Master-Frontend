@@ -135,6 +135,7 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
   const [boardCourseIds, setBoardCourseIds] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [savedName, setSavedName] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const basketCourses = baskets.flatMap((basket) =>
@@ -278,7 +279,12 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
     if (blockedReason !== null) return;
     const trimmed = name.trim();
     const timetableName = trimmed.length > 0 ? trimmed : defaultName();
-    saveTimetable(timetableName, boardCourses);
+    if (!saveTimetable(timetableName, boardCourses)) {
+      setSavedName(null);
+      setSaveFailed(true);
+      return;
+    }
+    setSaveFailed(false);
     setName("");
     setSavedName(timetableName);
   };
@@ -358,6 +364,12 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
 
           {blockedReason !== null ? (
             <p className="text-xs text-gray-500 dark:text-gray-400">{blockedReason}</p>
+          ) : null}
+
+          {saveFailed ? (
+            <p role="alert" className="text-xs text-orange-800 dark:text-orange-200">
+              시간표를 저장하지 못했습니다. 페이지를 새로고침한 뒤 다시 확정해주세요.
+            </p>
           ) : null}
 
           {savedName !== null ? (

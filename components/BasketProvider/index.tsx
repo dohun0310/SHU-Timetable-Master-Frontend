@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useMemo,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -31,7 +32,7 @@ interface BasketSnapshot {
   timetables: SavedTimetable[];
   /** 지난 학기 저장본을 무엇까지 정리했는지. 왜 비었는지 사용자에게 알려주는 데 쓴다. */
   swept: SweepReport;
-  /** 이 브라우저에서 저장이 되는지. 사파리 프라이빗 모드 등에서는 false. */
+  /** 바구니가 실제로 저장되고 있는지. 사파리 프라이빗 모드나 학기를 모를 때는 false. */
   canPersist: boolean;
 }
 
@@ -45,8 +46,14 @@ interface BasketValue extends BasketSnapshot {
    * 두 번 조작했을 때 나중 호출이 앞선 변경을 모르는 값으로 덮어써 버린다.
    */
   setConstraints(update: (previous: Constraints) => Constraints): void;
-  saveTimetable(name: string, courses: Course[]): void;
+  /** 실제로 저장했을 때만 true를 돌려준다. 화면은 이 값을 보고 완료 문구를 띄운다. */
+  saveTimetable(name: string, courses: Course[]): boolean;
   removeTimetable(id: string): void;
+  /**
+   * 페이지가 직접 확인한 학기 키를 넘긴다. 루트 레이아웃이 넘긴 키는 정적 페이지에서 빌드 시점 값(null)으로
+   * 굳고 클라이언트 이동 때 다시 계산되지 않으므로, 학기를 아는 페이지가 스토어에 알려야 한다.
+   */
+  adoptSemesterKey(semesterKey: SemesterKey): void;
 }
 
 const noSweep: SweepReport = { workspace: false, timetables: false };
@@ -181,16 +188,17 @@ class BasketStore {
    * 확정한 시간표는 바구니와 달리 스냅샷을 통째로 들고 저장한다. 나중에 백엔드에 닿지 못해도
    * 열어볼 수 있어야 하기 때문이다. 학기를 모르면 만료를 판정할 수 없으므로 저장하지 않는다.
    */
-  saveTimetable = (name: string, courses: Course[]): void => {
-    if (this.semesterKey === null) return;
-    this.shelf.saveTimetable({
+  saveTimetable = (name: string, courses: Course[]): boolean => {
+    if (this.semesterKey === null) return false;
+    const saved = this.shelf.saveTimetable({
       id: createId(),
       name,
       savedAt: new Date().toISOString(),
       semesterKey: this.semesterKey,
       courses,
     });
-    this.commit({ timetables: this.shelf.listTimetables(), canPersist: this.shelf.canPersist() });
+    this.commit({ timetables: this.shelf.listTimetables() });
+    return saved;
   };
 
   removeTimetable = (id: string): void => {
@@ -236,21 +244,26 @@ class BasketStore {
     return this.shelf.sweepStaleReport(this.semesterKey);
   }
 
+  /** 저장하지 못했으면 canPersist를 내려 화면이 저장되지 않는다고 알리게 한다. */
   private commit(change: Partial<BasketSnapshot>): void {
     this.snapshot = { ...this.snapshot, ...change };
-    this.persist();
-    this.emit();
-  }
-
-  /** 학기를 모르는 채 저장하면 나중에 만료를 판정할 수 없다. */
-  private persist(): void {
-    if (this.semesterKey === null) return;
-    const { baskets, constraints, courses } = this.snapshot;
-    this.shelf.saveWorkspace({ semesterKey: this.semesterKey, baskets, constraints, courses });
-    const canPersist = this.shelf.canPersist();
+    const canPersist = this.persist();
     if (canPersist !== this.snapshot.canPersist) {
       this.snapshot = { ...this.snapshot, canPersist };
     }
+    this.emit();
+  }
+
+  /** 학기를 모르는 채 저장하면 나중에 만료를 판정할 수 없다. 저장했는지를 돌려준다. */
+  private persist(): boolean {
+    if (this.semesterKey === null) return false;
+    const { baskets, constraints, courses } = this.snapshot;
+    return this.shelf.saveWorkspace({
+      semesterKey: this.semesterKey,
+      baskets,
+      constraints,
+      courses,
+    });
   }
 
   private emit(): void {
@@ -269,7 +282,10 @@ export default function BasketProvider({
   semesterKey: SemesterKey | null;
   children: ReactNode;
 }) {
-  const store = useMemo(() => new BasketStore(shelf, semesterKey), [shelf, semesterKey]);
+  const [adoptedKey, setAdoptedKey] = useState<SemesterKey | null>(null);
+  /** 학기 키가 바뀌면 스토어를 새로 만든다. 새 스토어가 저장본을 다시 읽고 지난 학기 정리도 한다. */
+  const currentKey = adoptedKey ?? semesterKey;
+  const store = useMemo(() => new BasketStore(shelf, currentKey), [shelf, currentKey]);
   const snapshot = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
@@ -286,6 +302,7 @@ export default function BasketProvider({
       setConstraints: store.setConstraints,
       saveTimetable: store.saveTimetable,
       removeTimetable: store.removeTimetable,
+      adoptSemesterKey: setAdoptedKey,
     }),
     [snapshot, store],
   );

@@ -1,4 +1,5 @@
 import BuildWorkspace from "@/components/BuildWorkspace";
+import SemesterSync from "@/components/SemesterSync";
 import { createCourseCatalog } from "@/lib/catalog";
 import { CatalogUnavailableError } from "@/lib/contracts/errors";
 import { semesterKeyOf } from "@/lib/timetable/semester";
@@ -26,6 +27,8 @@ export default async function BuildPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-semibold">시간표 만들기</h1>
+
+      {semesterKey !== null ? <SemesterSync semesterKey={semesterKey} /> : null}
 
       {semesterKey === null ? (
         <p className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200">
