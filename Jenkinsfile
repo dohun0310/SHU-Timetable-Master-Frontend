@@ -10,6 +10,7 @@ pipeline {
         string(name: 'HOST_PORT', defaultValue: '8970', description: 'Primary loopback port exposed to Nginx')
         string(name: 'ALT_PORT', defaultValue: '8980', description: 'Alternate loopback port used while switching')
         string(name: 'DOCKER_NETWORK', defaultValue: 'shu-timetable-master', description: 'Existing Docker network shared with the backend')
+        string(name: 'IMAGE_TAG', defaultValue: '', description: 'Existing local image tag (commit SHA) to redeploy without building; leave empty to build')
     }
 
     environment {
@@ -47,11 +48,23 @@ pipeline {
                     env.DOCKER_BUILD_TAG = (
                         env.BUILD_TAG ?: "build-${env.BUILD_NUMBER}"
                     ).replaceAll(/[^A-Za-z0-9_.-]/, '-')
+
+                    // IMAGE_TAG가 있으면 빌드하지 않고 호스트에 남아 있는 그 이미지를 다시 배포한다.
+                    def rollbackTag = (params.IMAGE_TAG ?: '').trim()
+                    env.ROLLBACK = rollbackTag ? 'true' : 'false'
+                    env.RELEASE_TAG = rollbackTag ?: env.GIT_COMMIT
+
+                    if (env.ROLLBACK == 'true' && env.DEPLOY_TARGET != 'true') {
+                        error("IMAGE_TAG can only be deployed from the ${env.DEPLOY_BRANCH} branch")
+                    }
                 }
             }
         }
 
         stage('Install') {
+            when {
+                environment name: 'ROLLBACK', value: 'false'
+            }
             steps {
                 sh '''
                     set -eu
@@ -61,6 +74,9 @@ pipeline {
         }
 
         stage('Verify') {
+            when {
+                environment name: 'ROLLBACK', value: 'false'
+            }
             steps {
                 sh '''
                     set -eu
@@ -71,10 +87,35 @@ pipeline {
         }
 
         stage('Build image') {
+            when {
+                environment name: 'ROLLBACK', value: 'false'
+            }
             steps {
+                script {
+                    // 같은 커밋의 이미지가 이미 있으면 롤백 후보일 수 있으므로 정리 단계에서 지우지 않는다.
+                    env.IMAGE_EXISTED = sh(
+                        script: 'docker image inspect "${IMAGE_NAME}:${GIT_COMMIT}" >/dev/null 2>&1',
+                        returnStatus: true
+                    ) == 0 ? 'true' : 'false'
+                }
                 sh '''
                     set -eu
                     docker build --pull --tag "${IMAGE_NAME}:${GIT_COMMIT}" .
+                '''
+            }
+        }
+
+        stage('Check image') {
+            when {
+                environment name: 'ROLLBACK', value: 'true'
+            }
+            steps {
+                sh '''
+                    set -eu
+                    if ! docker image inspect "${IMAGE_NAME}:${RELEASE_TAG}" >/dev/null 2>&1; then
+                        echo "Image not found on this host: ${IMAGE_NAME}:${RELEASE_TAG}" >&2
+                        exit 1
+                    fi
                 '''
             }
         }
@@ -87,7 +128,7 @@ pipeline {
                 withCredentials([file(credentialsId: env.APP_ENV_CREDENTIALS_ID, variable: 'APP_ENV_FILE')]) {
                     sh '''
                         set -eu
-                        RELEASE_IMAGE="${IMAGE_NAME}:${GIT_COMMIT}" \
+                        RELEASE_IMAGE="${IMAGE_NAME}:${RELEASE_TAG}" \
                         CANDIDATE_NAME="${CONTAINER_NAME}-candidate-${DOCKER_BUILD_TAG}" \
                         DOCKER_NETWORK="${DOCKER_NETWORK}" \
                         ./scripts/deploy-container.sh smoke
@@ -106,12 +147,12 @@ pipeline {
                         withCredentials([file(credentialsId: env.APP_ENV_CREDENTIALS_ID, variable: 'APP_ENV_FILE')]) {
                             sh '''
                                 set -eu
-                                RELEASE_IMAGE="${IMAGE_NAME}:${GIT_COMMIT}" \
+                                RELEASE_IMAGE="${IMAGE_NAME}:${RELEASE_TAG}" \
                                 CANDIDATE_NAME="${CONTAINER_NAME}-candidate-${DOCKER_BUILD_TAG}" \
                                 DOCKER_NETWORK="${DOCKER_NETWORK}" \
                                 ./scripts/deploy-container.sh smoke
 
-                                RELEASE_IMAGE="${IMAGE_NAME}:${GIT_COMMIT}" \
+                                RELEASE_IMAGE="${IMAGE_NAME}:${RELEASE_TAG}" \
                                 HOST_PORT="${HOST_PORT}" \
                                 ALT_PORT="${ALT_PORT}" \
                                 CONTAINER_NAME="${CONTAINER_NAME}" \
@@ -130,6 +171,12 @@ pipeline {
     post {
         always {
             sh 'docker rm -f "${CONTAINER_NAME}-candidate-${DOCKER_BUILD_TAG}" >/dev/null 2>&1 || true'
+            script {
+                // 배포하지 않는 브랜치에서 새로 만든 이미지는 스모크 테스트에만 쓰므로 지운다.
+                if (env.DEPLOY_TARGET == 'false' && env.IMAGE_EXISTED == 'false') {
+                    sh 'docker image rm "${IMAGE_NAME}:${GIT_COMMIT}" >/dev/null 2>&1 || true'
+                }
+            }
             script {
                 def icon = [
                     SUCCESS: '✅',
