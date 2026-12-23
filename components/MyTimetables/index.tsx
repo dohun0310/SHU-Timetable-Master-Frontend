@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@dohun0310/components/alert";
 import { Card } from "@dohun0310/components/card";
 import Link from "next/link";
 import { useState } from "react";
@@ -36,12 +37,13 @@ export default function MyTimetables() {
   return (
     <div className="flex flex-col gap-4">
       {sweptNotice ? (
-        <p
+        <Alert
+          variant="warning"
           role="status"
-          className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
+          className="static block rounded-lg px-3 py-2 text-sm"
         >
           {sweptNotice}
-        </p>
+        </Alert>
       ) : null}
 
       {timetables.length === 0 ? (

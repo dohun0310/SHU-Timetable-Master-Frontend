@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@dohun0310/components/alert";
 import { Button } from "@dohun0310/components/button";
 import { Input } from "@dohun0310/components/input";
 import Link from "next/link";
@@ -79,12 +80,13 @@ function constraintLines(constraints: Constraints): string[] {
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div
+    <Alert
+      variant="warning"
       role="status"
-      className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
+      className="static block rounded-lg p-3 text-sm"
     >
       {children}
-    </div>
+    </Alert>
   );
 }
 

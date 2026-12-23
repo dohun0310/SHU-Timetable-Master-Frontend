@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@dohun0310/components/alert";
 import { Badge } from "@dohun0310/components/badge";
 import { Button } from "@dohun0310/components/button";
 import { Card } from "@dohun0310/components/card";
@@ -63,9 +64,13 @@ function BasketSection({
         </div>
       </div>
       {isSchedulable(course) ? null : (
-        <p className="mt-1.5 rounded border border-orange-300 bg-orange-50 px-1.5 py-0.5 text-2xs text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200">
+        <Alert
+          variant="warning"
+          role={undefined}
+          className="mt-1.5 static block rounded px-1.5 py-0.5 text-2xs"
+        >
           강의시간 정보가 불완전해 자동 조합에 쓸 수 없습니다
-        </p>
+        </Alert>
       )}
     </li>
   );
@@ -203,21 +208,23 @@ export default function BasketPanel({
       </div>
 
       {sweptNotice ? (
-        <p
+        <Alert
+          variant="warning"
           role="status"
-          className="mb-3 rounded border border-orange-300 bg-orange-50 px-2 py-1 text-xs text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
+          className="mb-3 static block rounded px-2 py-1 text-xs"
         >
           {sweptNotice}
-        </p>
+        </Alert>
       ) : null}
 
       {canPersist ? null : (
-        <p
+        <Alert
+          variant="warning"
           role="status"
-          className="mb-3 rounded border border-orange-300 bg-orange-50 px-2 py-1 text-xs text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
+          className="mb-3 static block rounded px-2 py-1 text-xs"
         >
           바구니가 저장되지 않습니다. 탭을 닫으면 사라집니다.
-        </p>
+        </Alert>
       )}
 
       {baskets.length === 0 ? (

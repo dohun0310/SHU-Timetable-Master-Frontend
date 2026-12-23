@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@dohun0310/components/alert";
 import { Card } from "@dohun0310/components/card";
 import { Input } from "@dohun0310/components/input";
 
@@ -126,13 +127,13 @@ export default function ConstraintsPanel() {
       </div>
 
       {invalidRange ? (
-        <p
+        <Alert
+          variant="warning"
           id="constraint-credits-error"
-          role="alert"
-          className="mt-2 rounded border border-orange-300 bg-orange-50 px-2 py-1 text-xs text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
+          className="mt-2 static block rounded px-2 py-1 text-xs"
         >
           최소 학점이 최대 학점보다 큽니다. 범위를 다시 확인해주세요.
-        </p>
+        </Alert>
       ) : null}
     </Card>
   );

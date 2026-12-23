@@ -1,3 +1,5 @@
+import { Alert } from "@dohun0310/components/alert";
+
 import BuildWorkspace from "@/components/BuildWorkspace";
 import SemesterSync from "@/components/SemesterSync";
 import { createCourseCatalog } from "@/lib/catalog";
@@ -31,10 +33,14 @@ export default async function BuildPage() {
       {semesterKey !== null ? <SemesterSync semesterKey={semesterKey} /> : null}
 
       {semesterKey === null ? (
-        <p className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200">
+        <Alert
+          variant="warning"
+          role={undefined}
+          className="static block rounded-lg px-3 py-2 text-sm"
+        >
           백엔드에 연결할 수 없어 자동 조합을 사용할 수 없습니다. 저장된 시간표는 내 시간표에서 볼
           수 있습니다.
-        </p>
+        </Alert>
       ) : null}
 
       <BuildWorkspace semesterKey={semesterKey} />
