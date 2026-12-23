@@ -4,7 +4,7 @@ import { Alert } from "@dohun0310/components/alert";
 import { Card } from "@dohun0310/components/card";
 import { Empty, EmptyDescription } from "@dohun0310/components/empty";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useBasket } from "@/components/BasketProvider";
 import ExportButtons from "@/components/ExportButtons";
@@ -29,6 +29,7 @@ function sweptText(swept: SweepReport): string | null {
 export default function MyTimetables() {
   const { timetables, swept, removeTimetable } = useBasket();
   const [openedId, setOpenedId] = useState<string | null>(null);
+  const emptyLink = useRef<HTMLAnchorElement>(null);
 
   const opened = timetables.find((timetable) => timetable.id === openedId) ?? null;
   const sweptNotice = sweptText(swept);
@@ -54,7 +55,7 @@ export default function MyTimetables() {
         <Empty className={emptyClass}>
           <EmptyDescription className="text-sm">
             저장된 시간표가 없습니다.{" "}
-            <Link href="/build" className="text-foreground font-medium underline">
+            <Link ref={emptyLink} href="/build" className="text-foreground font-medium underline">
               시간표 만들기
             </Link>
             에서 만들어보세요.
@@ -65,6 +66,7 @@ export default function MyTimetables() {
           <Card className="block bg-foreground/5 p-4 lg:sticky lg:top-20 lg:self-start">
             <h2 className="mb-3 text-sm font-semibold">저장된 시간표 {timetables.length}개</h2>
             <SavedList
+              emptyLink={emptyLink}
               timetables={timetables}
               openedId={openedId}
               onOpen={setOpenedId}
