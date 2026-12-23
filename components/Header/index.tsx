@@ -1,6 +1,8 @@
 "use client";
 
 import { Badge } from "@dohun0310/components/badge";
+import { Button } from "@dohun0310/components/button";
+import { cn } from "cn";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -31,18 +33,22 @@ export default function Header({ semester }: { semester: SemesterInfo | null }) 
           {navigation.map((item) => {
             const current = isCurrent(pathname, item.href);
             return (
-              <Link
+              <Button
                 key={item.href}
-                href={item.href}
-                aria-current={current ? "page" : undefined}
-                className={
+                asChild
+                variant={current ? "default" : "ghost"}
+                size={null}
+                className={cn(
+                  "px-3 py-1.5 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]",
                   current
-                    ? "bg-foreground text-background rounded-md px-3 py-1.5 font-medium"
-                    : "hover:bg-foreground/10 hover:text-foreground rounded-md px-3 py-1.5 text-gray-600 dark:text-gray-400"
-                }
+                    ? "hover:bg-primary"
+                    : "hover:bg-foreground/10 hover:text-foreground font-normal text-gray-600 dark:text-gray-400",
+                )}
               >
-                {item.label}
-              </Link>
+                <Link href={item.href} aria-current={current ? "page" : undefined}>
+                  {item.label}
+                </Link>
+              </Button>
             );
           })}
         </nav>
