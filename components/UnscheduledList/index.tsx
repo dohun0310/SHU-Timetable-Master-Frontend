@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@dohun0310/components/button";
+import { Separator } from "@dohun0310/components/separator";
 
 import type { Course } from "@/lib/timetable/types";
 import { professorText } from "@/lib/utils/course-format";
@@ -16,7 +17,8 @@ export default function UnscheduledList({
   if (courses.length === 0) return null;
 
   return (
-    <section className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800">
+    <section className="mt-3">
+      <Separator className="mb-3" />
       <h3 className="text-xs font-semibold">시간 미지정</h3>
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {courses.map((course) => (
