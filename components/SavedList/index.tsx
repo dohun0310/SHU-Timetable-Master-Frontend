@@ -1,8 +1,10 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
+import { cn } from "cn";
+
 import type { SavedTimetable } from "@/lib/contracts/timetable-shelf";
 import { totalCredits } from "@/lib/timetable/credits";
-import { cn } from "@/lib/utils/cn";
 
 function savedAtText(savedAt: string): string {
   const date = new Date(savedAt);
@@ -45,14 +47,15 @@ export default function SavedList({
               {savedAtText(timetable.savedAt)}
             </span>
           </button>
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => onRemove(timetable.id)}
             aria-label={`${timetable.name} 삭제`}
-            className="hover:bg-foreground/10 shrink-0 rounded px-2 py-1 text-xs text-gray-500 dark:text-gray-400"
+            className="px-2 py-1 h-auto rounded font-normal hover:bg-foreground/10 text-xs text-gray-500 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
           >
             삭제
-          </button>
+          </Button>
         </li>
       ))}
     </ul>

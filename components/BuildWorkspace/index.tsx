@@ -1,5 +1,8 @@
 "use client";
 
+import { Alert } from "@dohun0310/components/alert";
+import { Button } from "@dohun0310/components/button";
+import { Input } from "@dohun0310/components/input";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -77,12 +80,13 @@ function constraintLines(constraints: Constraints): string[] {
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div
+    <Alert
+      variant="warning"
       role="status"
-      className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
+      className="static block rounded-lg p-3 text-sm"
     >
       {children}
-    </div>
+    </Alert>
   );
 }
 
@@ -107,13 +111,14 @@ function FeedbackNotice({
       <Notice>
         <p className="font-medium">지금은 개설 목록에 없는 강좌가 바구니에 있습니다</p>
         <p className="mt-1.5 text-xs">{names.join(", ")}</p>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => onRemoveMissing(feedback.courseIds)}
-          className="mt-2 rounded-md border border-orange-300 px-3 py-1 text-xs font-medium dark:border-orange-800"
+          className="mt-2 h-auto border-orange-300 bg-transparent px-3 py-1 text-xs hover:bg-transparent hover:text-current focus-visible:border-orange-300 dark:border-orange-800 dark:focus-visible:border-orange-800 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
         >
           바구니에서 빼기
-        </button>
+        </Button>
       </Notice>
     );
   }
@@ -403,14 +408,14 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
 
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={generate}
             disabled={!ready || pending}
-            className="bg-foreground text-background enabled:hover:bg-foreground/85 rounded-md px-4 py-2 text-sm font-medium disabled:bg-gray-200 disabled:text-gray-500 dark:disabled:bg-gray-800 dark:disabled:text-gray-400"
+            className="h-auto hover:bg-foreground/85 disabled:bg-gray-200 disabled:text-gray-500 disabled:opacity-100 dark:disabled:bg-gray-800 dark:disabled:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
           >
             {pending ? "조합하는 중..." : "자동 조합"}
-          </button>
+          </Button>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             {basketCourses.length === 0
               ? "강좌 찾기에서 듣고 싶은 강좌를 바구니에 담아주세요."
@@ -456,22 +461,22 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
 
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <Input
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={defaultName()}
               aria-label="시간표 이름"
-              className="bg-background w-48 rounded-md border border-gray-200 px-2.5 py-1.5 text-sm dark:border-gray-700"
+              className="h-auto w-48 bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-current/50 selection:bg-[color:revert] selection:text-[color:revert] focus-visible:border-input focus-visible:ring-0 focus-visible:[outline-style:auto]"
             />
-            <button
+            <Button
               type="button"
               onClick={confirm}
               disabled={blockedReason !== null}
-              className="bg-foreground text-background enabled:hover:bg-foreground/85 rounded-md px-4 py-2 text-sm font-medium disabled:bg-gray-200 disabled:text-gray-500 dark:disabled:bg-gray-800 dark:disabled:text-gray-400"
+              className="h-auto hover:bg-foreground/85 disabled:bg-gray-200 disabled:text-gray-500 disabled:opacity-100 dark:disabled:bg-gray-800 dark:disabled:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
             >
               이 시간표로 확정
-            </button>
+            </Button>
           </div>
 
           {blockedReason !== null ? (

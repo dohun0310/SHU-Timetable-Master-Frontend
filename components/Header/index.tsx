@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@dohun0310/components/badge";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -47,13 +48,17 @@ export default function Header({ semester }: { semester: SemesterInfo | null }) 
         </nav>
         <div className="ml-auto flex items-center gap-3">
           {baskets.length > 0 ? (
-            <Link
-              href="/build"
-              aria-label={`바구니 ${baskets.length}개 · 시간표 만들기로 가기`}
-              className="bg-foreground text-background hover:bg-foreground/85 rounded-md px-2 py-0.5 text-xs font-medium"
+            <Badge
+              asChild
+              className="rounded-md border-0 transition-none focus-visible:ring-0 [a&]:hover:bg-foreground/85"
             >
-              바구니 {baskets.length}
-            </Link>
+              <Link
+                href="/build"
+                aria-label={`바구니 ${baskets.length}개 · 시간표 만들기로 가기`}
+              >
+                바구니 {baskets.length}
+              </Link>
+            </Badge>
           ) : null}
           {semester ? (
             <span className="text-sm text-gray-500 dark:text-gray-400">

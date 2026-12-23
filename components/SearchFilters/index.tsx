@@ -1,9 +1,13 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
+import { Card } from "@dohun0310/components/card";
+import { Input } from "@dohun0310/components/input";
+import { NativeSelect } from "@dohun0310/components/native-select";
+import { Toggle } from "@dohun0310/components/toggle";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import ToggleChip from "@/components/ToggleChip";
 import type { CatalogFilter, CatalogFilters } from "@/lib/contracts/course-catalog";
 import { weekdayLabels, weekdays } from "@/lib/timetable/types";
 
@@ -25,7 +29,24 @@ function useLabelIndex(options: CatalogFilter[]) {
 }
 
 function fieldClass(): string {
-  return "bg-background w-full appearance-none rounded-md border border-gray-200 px-2.5 py-1.5 text-sm placeholder:text-gray-400 focus:border-gray-500 focus:outline-none dark:border-gray-700";
+  return "h-auto appearance-none bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-gray-400 selection:bg-[color:revert] selection:text-[color:revert] focus:border-gray-500 focus-visible:border-gray-500 focus-visible:ring-0";
+}
+
+/** 앱의 선택 상자는 화살표 없이 칸 너비를 채운다. */
+function selectClass(): string {
+  return `${fieldClass()} [&+svg]:hidden`;
+}
+
+const selectWrapperClass =
+  "[&>[data-slot=native-select-wrapper]]:static [&>[data-slot=native-select-wrapper]]:w-full";
+
+/** 칩은 hover 때 색이 바뀌지 않고, 누르면 전경색으로 채워진다. */
+function chipClass(pressed: boolean): string {
+  const base =
+    "h-auto min-w-0 text-xs font-normal whitespace-normal transition-none hover:bg-transparent focus-visible:border-input focus-visible:ring-2 focus-visible:ring-gray-500";
+  return pressed
+    ? base
+    : `${base} text-gray-700 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300`;
 }
 
 function labelClass(): string {
@@ -52,7 +73,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
   const selectedDays = listOf("day");
 
   /**
-   * 칩은 폼 값이지만 클릭으로 다루면 iOS에서 엉뚱한 칩이 켜진다(ToggleChip 주석 참고).
+   * 칩은 폼 값이지만 클릭으로 다루면 iOS에서 엉뚱한 칩이 켜진다(공용 Toggle 주석 참고).
    * 그래서 선택 상태를 직접 들고 있다가 hidden input으로 폼에 실어 보낸다. 검색이 끝나 URL이
    * 바뀌면 그 URL을 다시 정답으로 삼는다.
    */
@@ -66,12 +87,12 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     setChips({ urlKey, categories: selectedCategories, days: selectedDays });
   }
 
-  const toggleChip = (key: "categories" | "days", value: string) => {
+  const setChip = (key: "categories" | "days", value: string, pressed: boolean) => {
     setChips((previous) => ({
       ...previous,
-      [key]: previous[key].includes(value)
-        ? previous[key].filter((selected) => selected !== value)
-        : [...previous[key], value],
+      [key]: pressed
+        ? [...previous[key].filter((selected) => selected !== value), value]
+        : previous[key].filter((selected) => selected !== value),
     }));
   };
 
@@ -138,17 +159,18 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
   ).length;
 
   return (
-    <section className="bg-foreground/5 rounded-lg border border-gray-100 p-4 dark:border-gray-800">
+    <Card className="block bg-foreground/5 p-4">
       <div className="flex items-center justify-between md:mb-3">
         <h2 className="text-sm font-semibold">검색 조건</h2>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => setOpen((previous) => !previous)}
           aria-expanded={open}
-          className="rounded-md border border-gray-200 px-2.5 py-1 text-xs text-gray-600 md:hidden dark:border-gray-700 dark:text-gray-300"
+          className="h-auto bg-transparent px-2.5 py-1 text-xs font-normal text-gray-600 hover:bg-transparent hover:text-gray-600 md:hidden dark:text-gray-300 dark:hover:text-gray-300 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input"
         >
           {open ? "접기" : `펼치기${activeCount > 0 ? ` (${activeCount})` : ""}`}
-        </button>
+        </Button>
       </div>
 
       {/* 패널이 접혀도 보여야 하므로 form 바깥에 둔다. */}
@@ -172,7 +194,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             <label className={labelClass()} htmlFor="filter-q">
               검색어
             </label>
-            <input
+            <Input
               id="filter-q"
               name="q"
               type="search"
@@ -182,15 +204,15 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             />
           </div>
 
-          <div>
+          <div className={selectWrapperClass}>
             <label className={labelClass()} htmlFor="filter-department">
               학과
             </label>
-            <select
+            <NativeSelect
               id="filter-department"
               name="department"
               defaultValue={searchParams.get("department") ?? ""}
-              className={fieldClass()}
+              className={selectClass()}
             >
               <option value="">전체</option>
               {filters.departments.map((department) => (
@@ -198,32 +220,32 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
                   {department.label} ({department.count})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
-          <div>
+          <div className={selectWrapperClass}>
             <label className={labelClass()} htmlFor="filter-sort">
               정렬
             </label>
-            <select
+            <NativeSelect
               id="filter-sort"
               name="sort"
               defaultValue={searchParams.get("sort") ?? "name"}
-              className={fieldClass()}
+              className={selectClass()}
             >
               {sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           <div>
             <label className={labelClass()} htmlFor="filter-major">
               전공 (입력해 검색)
             </label>
-            <input
+            <Input
               id="filter-major"
               name="major"
               list="major-options"
@@ -242,7 +264,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             <label className={labelClass()} htmlFor="filter-professor">
               교수 (입력해 검색)
             </label>
-            <input
+            <Input
               id="filter-professor"
               name="professor"
               list="professor-options"
@@ -264,7 +286,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               <label className={labelClass()} htmlFor="filter-start-after">
                 시작 시각 이후
               </label>
-              <input
+              <Input
                 id="filter-start-after"
                 name="startAfter"
                 type="time"
@@ -276,7 +298,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               <label className={labelClass()} htmlFor="filter-end-before">
                 종료 시각 이전
               </label>
-              <input
+              <Input
                 id="filter-end-before"
                 name="endBefore"
                 type="time"
@@ -291,7 +313,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               <label className={labelClass()} htmlFor="filter-min-credits">
                 최소 학점
               </label>
-              <input
+              <Input
                 id="filter-min-credits"
                 name="minCredits"
                 type="number"
@@ -305,7 +327,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               <label className={labelClass()} htmlFor="filter-max-credits">
                 최대 학점
               </label>
-              <input
+              <Input
                 id="filter-max-credits"
                 name="maxCredits"
                 type="number"
@@ -322,15 +344,16 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           <legend className={labelClass()}>이수구분</legend>
           <div className="flex flex-wrap gap-1.5">
             {filters.categories.map((category) => (
-              <ToggleChip
+              <Toggle
                 key={category.id}
+                variant="outline"
                 pressed={chips.categories.includes(category.id)}
-                onToggle={() => toggleChip("categories", category.id)}
-                label={`이수구분 ${category.label}`}
-                className="gap-1.5 px-2.5 py-1"
+                onPressedChange={(pressed) => setChip("categories", category.id, pressed)}
+                aria-label={`이수구분 ${category.label}`}
+                className={`${chipClass(chips.categories.includes(category.id))} gap-1.5 px-2.5 py-1`}
               >
                 {category.label} ({category.count})
-              </ToggleChip>
+              </Toggle>
             ))}
           </div>
           {orderedCategories.map((category) => (
@@ -342,15 +365,16 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           <legend className={labelClass()}>요일</legend>
           <div className="flex flex-wrap gap-1.5">
             {weekdays.map((day) => (
-              <ToggleChip
+              <Toggle
                 key={day}
+                variant="outline"
                 pressed={chips.days.includes(day)}
-                onToggle={() => toggleChip("days", day)}
-                label={`요일 ${weekdayLabels[day]}`}
-                className="h-8 w-8"
+                onPressedChange={(pressed) => setChip("days", day, pressed)}
+                aria-label={`요일 ${weekdayLabels[day]}`}
+                className={`${chipClass(chips.days.includes(day))} h-8 w-8 px-0`}
               >
                 {weekdayLabels[day]}
-              </ToggleChip>
+              </Toggle>
             ))}
           </div>
           {orderedDays.map((day) => (
@@ -359,21 +383,19 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
         </fieldset>
 
         <div className="mt-4 flex gap-2">
-          <button
-            type="submit"
-            className="bg-foreground text-background hover:bg-foreground/85 rounded-md px-4 py-2 text-sm font-medium"
-          >
+          <Button type="submit" className="h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
             검색
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             onClick={handleReset}
-            className="hover:bg-foreground/10 rounded-md border border-gray-200 px-4 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-300"
+            className="h-auto bg-transparent font-normal text-gray-700 hover:bg-foreground/10 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input"
           >
             초기화
-          </button>
+          </Button>
         </div>
       </form>
-    </section>
+    </Card>
   );
 }

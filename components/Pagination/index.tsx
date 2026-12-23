@@ -1,6 +1,13 @@
 "use client";
 
+import {
+  Pagination as PaginationNav,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+} from "@dohun0310/components/pagination";
 import { useRouter, useSearchParams } from "next/navigation";
+import type { MouseEvent } from "react";
 
 /** 현재 페이지 주변 최대 5개의 페이지 번호. */
 function pageWindow(current: number, totalPages: number): number[] {
@@ -11,6 +18,12 @@ function pageWindow(current: number, totalPages: number): number[] {
   return pages;
 }
 
+/** 페이지 링크는 hover 때 색이 바로 바뀌고, 포커스 링은 예전 버튼처럼 테두리에 붙는다. */
+const linkClass =
+  "h-auto min-w-9 px-3 py-1.5 transition-none focus-visible:ring-0 focus-visible:outline-offset-0 focus-visible:[outline-style:auto]";
+const activeClass = `${linkClass} hover:bg-primary`;
+const inactiveClass = `${linkClass} bg-foreground/5 font-normal text-gray-700 hover:bg-foreground/10 hover:text-gray-700 focus-visible:border-input aria-disabled:cursor-not-allowed aria-disabled:opacity-40 dark:text-gray-300 dark:hover:text-gray-300`;
+
 export default function Pagination({ page, totalPages }: { page: number; totalPages: number }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -20,51 +33,65 @@ export default function Pagination({ page, totalPages }: { page: number; totalPa
   /** 범위를 벗어난 `?page=` 값도 있는 페이지처럼 보여준다. */
   const current = Math.min(Math.max(page, 1), totalPages);
 
-  const goTo = (next: number) => {
+  const hrefOf = (next: number) => {
     const params = new URLSearchParams(searchParams.toString());
     if (next <= 1) params.delete("page");
     else params.set("page", String(next));
     const query = params.toString();
-    router.push(query ? `/?${query}` : "/");
+    return query ? `/?${query}` : "/";
   };
 
-  const buttonClass = (active: boolean) =>
-    active
-      ? "bg-foreground text-background min-w-9 rounded-md px-3 py-1.5 text-sm font-medium"
-      : "bg-foreground/5 hover:bg-foreground/10 min-w-9 rounded-md border border-gray-200 px-3 py-1.5 text-sm text-gray-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300";
+  /** 새 탭으로 여는 클릭은 브라우저에 맡기고, 그 밖에는 페이지를 새로 불러오지 않고 이동한다. */
+  const goTo = (event: MouseEvent<HTMLAnchorElement>, next: number) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    router.push(hrefOf(next));
+  };
+
+  /** 갈 곳이 없는 이전·다음은 href 없이 비활성으로 둔다. */
+  const step = (target: number, enabled: boolean, label: string) => (
+    <PaginationItem className="contents">
+      {enabled ? (
+        <PaginationLink
+          size="default"
+          href={hrefOf(target)}
+          onClick={(event) => goTo(event, target)}
+          className={inactiveClass}
+        >
+          {label}
+        </PaginationLink>
+      ) : (
+        <PaginationLink size="default" role="link" aria-disabled="true" className={inactiveClass}>
+          {label}
+        </PaginationLink>
+      )}
+    </PaginationItem>
+  );
 
   return (
-    <nav aria-label="페이지 이동" className="flex flex-wrap items-center justify-center gap-1.5">
-      <button
-        type="button"
-        className={buttonClass(false)}
-        disabled={current <= 1}
-        onClick={() => goTo(current - 1)}
-      >
-        이전
-      </button>
-      {pageWindow(current, totalPages).map((target) => (
-        <button
-          key={target}
-          type="button"
-          aria-current={target === current ? "page" : undefined}
-          className={buttonClass(target === current)}
-          onClick={() => goTo(target)}
-        >
-          {target}
-        </button>
-      ))}
-      <button
-        type="button"
-        className={buttonClass(false)}
-        disabled={current >= totalPages}
-        onClick={() => goTo(current + 1)}
-      >
-        다음
-      </button>
+    <PaginationNav className="flex-wrap items-center gap-1.5">
+      <PaginationContent className="contents">
+        {step(current - 1, current > 1, "이전")}
+        {pageWindow(current, totalPages).map((target) => (
+          <PaginationItem key={target} className="contents">
+            <PaginationLink
+              size="default"
+              isActive={target === current}
+              href={hrefOf(target)}
+              onClick={(event) => goTo(event, target)}
+              className={target === current ? activeClass : inactiveClass}
+            >
+              {target}
+            </PaginationLink>
+          </PaginationItem>
+        ))}
+        {step(current + 1, current < totalPages, "다음")}
+      </PaginationContent>
       <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">
         {current} / {totalPages}
       </span>
-    </nav>
+    </PaginationNav>
   );
 }

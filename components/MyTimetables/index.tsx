@@ -1,5 +1,7 @@
 "use client";
 
+import { Alert } from "@dohun0310/components/alert";
+import { Card } from "@dohun0310/components/card";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -35,12 +37,13 @@ export default function MyTimetables() {
   return (
     <div className="flex flex-col gap-4">
       {sweptNotice ? (
-        <p
+        <Alert
+          variant="warning"
           role="status"
-          className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
+          className="static block rounded-lg px-3 py-2 text-sm"
         >
           {sweptNotice}
-        </p>
+        </Alert>
       ) : null}
 
       {timetables.length === 0 ? (
@@ -53,7 +56,7 @@ export default function MyTimetables() {
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[19rem_1fr]">
-          <section className="bg-foreground/5 rounded-lg border border-gray-100 p-4 lg:sticky lg:top-20 lg:self-start dark:border-gray-800">
+          <Card className="block bg-foreground/5 p-4 lg:sticky lg:top-20 lg:self-start">
             <h2 className="mb-3 text-sm font-semibold">저장된 시간표 {timetables.length}개</h2>
             <SavedList
               timetables={timetables}
@@ -61,7 +64,7 @@ export default function MyTimetables() {
               onOpen={setOpenedId}
               onRemove={remove}
             />
-          </section>
+          </Card>
 
           <div className="min-w-0">
             {opened ? (

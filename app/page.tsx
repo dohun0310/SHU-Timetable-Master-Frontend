@@ -1,3 +1,6 @@
+import { Alert } from "@dohun0310/components/alert";
+import { Button } from "@dohun0310/components/button";
+import { Card } from "@dohun0310/components/card";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -19,18 +22,15 @@ import type { SemesterKey } from "@/lib/timetable/types";
 
 function CatalogUnavailable() {
   return (
-    <div className="bg-foreground/5 rounded-lg border border-gray-100 p-10 text-center dark:border-gray-800">
+    <Card className="block bg-foreground/5 p-10 text-center">
       <h2 className="text-base font-semibold">강좌 정보를 불러오지 못했습니다</h2>
       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
         잠시 후 다시 시도해주세요. 저장한 시간표는 지금도 확인할 수 있습니다.
       </p>
-      <Link
-        href="/my"
-        className="bg-foreground text-background hover:bg-foreground/85 mt-4 inline-block rounded-md px-4 py-2 text-sm font-medium"
-      >
-        내 시간표 보기
-      </Link>
-    </div>
+      <Button asChild className="mt-4 h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
+        <Link href="/my">내 시간표 보기</Link>
+      </Button>
+    </Card>
   );
 }
 
@@ -85,18 +85,26 @@ async function SearchResults({
 
   if (!page) {
     return (
-      <p className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200">
+      <Alert
+        variant="warning"
+        role={undefined}
+        className="static block rounded-lg px-3 py-2 text-sm"
+      >
         검색 조건이 올바르지 않아 결과를 불러오지 못했습니다. 조건을 초기화하고 다시 검색해주세요.
-      </p>
+      </Alert>
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
       {droppedLabels.length > 0 ? (
-        <p className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200">
+        <Alert
+          variant="warning"
+          role={undefined}
+          className="static block rounded-lg px-3 py-2 text-sm"
+        >
           다음 조건은 사용할 수 없어 제외했습니다: {droppedLabels.join(", ")}
-        </p>
+        </Alert>
       ) : null}
       <CourseList page={page} />
       <Pagination page={page.page} totalPages={page.totalPages} />
