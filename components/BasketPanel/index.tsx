@@ -9,6 +9,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@dohun0310/components/collapsible";
+import { Item, ItemActions, ItemContent } from "@dohun0310/components/item";
 import { Empty, EmptyDescription } from "@dohun0310/components/empty";
 import { cn } from "cn";
 import { useState } from "react";
@@ -31,17 +32,22 @@ function BasketSection({
   placed?: boolean;
 }) {
   return (
-    <li className="bg-background rounded border border-gray-100 px-2.5 py-2 dark:border-gray-800">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
+    <Item
+      asChild
+      variant="outline"
+      size="sm"
+      className="bg-background items-start gap-x-2 gap-y-0 rounded px-2.5 py-2"
+    >
+      <li>
+        <ItemContent className="min-w-0 gap-0">
           <p className="truncate text-xs font-medium">
             {course.classNumber}분반 · {professorText(course)}
           </p>
           <p className="mt-0.5 truncate font-mono text-2xs text-gray-500 dark:text-gray-400">
             {scheduleLines(course).join(" / ")}
           </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
+        </ItemContent>
+        <ItemActions className="shrink-0 gap-1">
           {onPlace ? (
             <Button
               type="button"
@@ -67,18 +73,18 @@ function BasketSection({
           >
             빼기
           </Button>
-        </div>
-      </div>
-      {isSchedulable(course) ? null : (
-        <Alert
-          variant="warning"
-          role={undefined}
-          className="mt-1.5 static block rounded px-1.5 py-0.5 text-2xs"
-        >
-          강의시간 정보가 불완전해 자동 조합에 쓸 수 없습니다
-        </Alert>
-      )}
-    </li>
+        </ItemActions>
+        {isSchedulable(course) ? null : (
+          <Alert
+            variant="warning"
+            role={undefined}
+            className="mt-1.5 static block basis-full rounded px-1.5 py-0.5 text-2xs"
+          >
+            강의시간 정보가 불완전해 자동 조합에 쓸 수 없습니다
+          </Alert>
+        )}
+      </li>
+    </Item>
   );
 }
 
