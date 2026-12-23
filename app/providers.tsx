@@ -1,5 +1,6 @@
 "use client";
 
+import { TooltipProvider } from "@dohun0310/components/tooltip";
 import { useMemo, type ReactNode } from "react";
 
 import BasketProvider from "@/components/BasketProvider";
@@ -18,7 +19,7 @@ export default function Providers({
 
   return (
     <BasketProvider shelf={shelf} semesterKey={semesterKey}>
-      {children}
+      <TooltipProvider>{children}</TooltipProvider>
     </BasketProvider>
   );
 }
