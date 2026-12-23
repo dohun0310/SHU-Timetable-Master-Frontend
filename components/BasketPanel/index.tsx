@@ -4,6 +4,11 @@ import { Alert } from "@dohun0310/components/alert";
 import { Badge } from "@dohun0310/components/badge";
 import { Button } from "@dohun0310/components/button";
 import { Card } from "@dohun0310/components/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@dohun0310/components/collapsible";
 import { Empty, EmptyDescription } from "@dohun0310/components/empty";
 import { cn } from "cn";
 import { useState } from "react";
@@ -103,74 +108,78 @@ function BasketItem({
   const basketName = subject.length > 0 ? `${basket.label} (${subject})` : basket.label;
 
   return (
-    <li className="rounded-md border border-gray-100 dark:border-gray-800">
-      <div className="flex items-center gap-1.5 px-2.5 py-2">
-        <button
-          type="button"
-          onClick={() => setOpen((previous) => !previous)}
-          aria-expanded={open}
-          className="min-w-0 flex-1 text-left"
-        >
-          <span className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-medium">{basket.label}</span>
-            {hasWarning ? (
-              <Badge
-                variant="secondary"
-                className="rounded border-0 bg-orange-50 px-1 py-0 text-2xs font-normal text-orange-800 dark:bg-orange-900 dark:text-orange-200"
-              >
-                주의
-              </Badge>
-            ) : null}
-          </span>
-          {subject.length > 0 ? (
-            <span className="mt-0.5 block truncate text-2xs text-gray-500 dark:text-gray-400">
-              {subject}
-            </span>
-          ) : null}
-          <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-            분반 {sections.length}개 · {open ? "접기" : "펼치기"}
-          </span>
-        </button>
+    <Collapsible asChild open={open} onOpenChange={setOpen}>
+      <li className="rounded-md border border-gray-100 dark:border-gray-800">
+        <div className="flex items-center gap-1.5 px-2.5 py-2">
+          <CollapsibleTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size={null}
+              className="block h-auto min-w-0 flex-1 shrink p-0 text-left text-[length:inherit] font-normal whitespace-normal hover:bg-transparent hover:text-current transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
+            >
+              <span className="flex items-center gap-1.5">
+                <span className="truncate text-sm font-medium">{basket.label}</span>
+                {hasWarning ? (
+                  <Badge
+                    variant="secondary"
+                    className="rounded border-0 bg-orange-50 px-1 py-0 text-2xs font-normal text-orange-800 dark:bg-orange-900 dark:text-orange-200"
+                  >
+                    주의
+                  </Badge>
+                ) : null}
+              </span>
+              {subject.length > 0 ? (
+                <span className="mt-0.5 block truncate text-2xs text-gray-500 dark:text-gray-400">
+                  {subject}
+                </span>
+              ) : null}
+              <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
+                분반 {sections.length}개 · {open ? "접기" : "펼치기"}
+              </span>
+            </Button>
+          </CollapsibleTrigger>
 
-        <Button
-          type="button"
-          variant={basket.required ? "default" : "outline"}
-          onClick={() => toggleRequired(basket.id)}
-          aria-pressed={basket.required}
-          className={cn(
-            "h-auto rounded px-2 py-1 text-xs transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input",
-            basket.required
-              ? "hover:bg-primary"
-              : "bg-transparent text-gray-500 hover:bg-transparent hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400",
-          )}
-        >
-          필수
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => removeBasket(basket.id)}
-          aria-label={`${basketName} 바구니 삭제`}
-          className="px-1.5 py-1 h-auto rounded font-normal hover:bg-foreground/10 text-xs text-gray-500 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
-        >
-          삭제
-        </Button>
-      </div>
+          <Button
+            type="button"
+            variant={basket.required ? "default" : "outline"}
+            onClick={() => toggleRequired(basket.id)}
+            aria-pressed={basket.required}
+            className={cn(
+              "h-auto rounded px-2 py-1 text-xs transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input",
+              basket.required
+                ? "hover:bg-primary"
+                : "bg-transparent text-gray-500 hover:bg-transparent hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400",
+            )}
+          >
+            필수
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => removeBasket(basket.id)}
+            aria-label={`${basketName} 바구니 삭제`}
+            className="px-1.5 py-1 h-auto rounded font-normal hover:bg-foreground/10 text-xs text-gray-500 hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
+          >
+            삭제
+          </Button>
+        </div>
 
-      {open ? (
-        <ul className="flex flex-col gap-1.5 px-2.5 pb-2.5">
-          {sections.map((course) => (
-            <BasketSection
-              key={course.id}
-              course={course}
-              onRemove={() => removeCourse(basket.id, course.id)}
-              onPlace={onPlace}
-              placed={placedCourseIds?.includes(course.id)}
-            />
-          ))}
-        </ul>
-      ) : null}
-    </li>
+        <CollapsibleContent asChild>
+          <ul className="flex flex-col gap-1.5 px-2.5 pb-2.5">
+            {sections.map((course) => (
+              <BasketSection
+                key={course.id}
+                course={course}
+                onRemove={() => removeCourse(basket.id, course.id)}
+                onPlace={onPlace}
+                placed={placedCourseIds?.includes(course.id)}
+              />
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </li>
+    </Collapsible>
   );
 }
 
