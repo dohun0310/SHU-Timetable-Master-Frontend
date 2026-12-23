@@ -1,6 +1,8 @@
 "use client";
 
+import { Badge } from "@dohun0310/components/badge";
 import { Button } from "@dohun0310/components/button";
+import { Card } from "@dohun0310/components/card";
 import { useState } from "react";
 
 import { useBasket } from "@/components/BasketProvider";
@@ -106,9 +108,12 @@ function BasketItem({
           <span className="flex items-center gap-1.5">
             <span className="truncate text-sm font-medium">{basket.label}</span>
             {hasWarning ? (
-              <span className="shrink-0 rounded bg-orange-50 px-1 text-2xs text-orange-800 dark:bg-orange-900 dark:text-orange-200">
+              <Badge
+                variant="secondary"
+                className="rounded border-0 bg-orange-50 px-1 py-0 text-2xs font-normal text-orange-800 dark:bg-orange-900 dark:text-orange-200"
+              >
                 주의
-              </span>
+              </Badge>
             ) : null}
           </span>
           {subject.length > 0 ? (
@@ -189,7 +194,7 @@ export default function BasketPanel({
   const sweptNotice = sweptText(swept);
 
   return (
-    <section className="bg-foreground/5 rounded-lg border border-gray-100 p-4 dark:border-gray-800">
+    <Card className="block bg-foreground/5 p-4">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">바구니</h2>
         <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -231,6 +236,6 @@ export default function BasketPanel({
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

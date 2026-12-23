@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@dohun0310/components/card";
 import { Input } from "@dohun0310/components/input";
 
 import { useBasket } from "@/components/BasketProvider";
@@ -37,7 +38,7 @@ export default function ConstraintsPanel() {
   };
 
   return (
-    <section className="bg-foreground/5 rounded-lg border border-gray-100 p-4 dark:border-gray-800">
+    <Card className="block bg-foreground/5 p-4">
       <h2 className="mb-3 text-sm font-semibold">조합 조건</h2>
 
       <fieldset>
@@ -133,6 +134,6 @@ export default function ConstraintsPanel() {
           최소 학점이 최대 학점보다 큽니다. 범위를 다시 확인해주세요.
         </p>
       ) : null}
-    </section>
+    </Card>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@dohun0310/components/button";
+import { Card } from "@dohun0310/components/card";
 import { Input } from "@dohun0310/components/input";
 import { NativeSelect } from "@dohun0310/components/native-select";
 import { useMemo, useState, type FormEvent } from "react";
@@ -149,7 +150,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
   ).length;
 
   return (
-    <section className="bg-foreground/5 rounded-lg border border-gray-100 p-4 dark:border-gray-800">
+    <Card className="block bg-foreground/5 p-4">
       <div className="flex items-center justify-between md:mb-3">
         <h2 className="text-sm font-semibold">검색 조건</h2>
         <Button
@@ -384,6 +385,6 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           </Button>
         </div>
       </form>
-    </section>
+    </Card>
   );
 }

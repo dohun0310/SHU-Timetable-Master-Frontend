@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@dohun0310/components/button";
+import { Card } from "@dohun0310/components/card";
 
 const buttonClass =
   "h-auto bg-transparent px-3 py-1.5 hover:bg-foreground/10 disabled:text-gray-400 disabled:opacity-100 dark:disabled:text-gray-600 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input";
@@ -19,7 +20,7 @@ export default function CandidateNav({
   onNext: () => void;
 }) {
   return (
-    <div className="bg-foreground/5 rounded-lg border border-gray-100 p-3 dark:border-gray-800">
+    <Card className="block bg-foreground/5 p-3">
       <div className="flex items-center justify-between gap-2">
         <p aria-live="polite" className="text-sm font-medium">
           후보 {index + 1} / {total}
@@ -51,6 +52,6 @@ export default function CandidateNav({
           후보가 너무 많아 일부만 찾았습니다. 조건을 좁혀보세요.
         </p>
       ) : null}
-    </div>
+    </Card>
   );
 }

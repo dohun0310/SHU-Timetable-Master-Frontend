@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@dohun0310/components/card";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -53,7 +54,7 @@ export default function MyTimetables() {
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[19rem_1fr]">
-          <section className="bg-foreground/5 rounded-lg border border-gray-100 p-4 lg:sticky lg:top-20 lg:self-start dark:border-gray-800">
+          <Card className="block bg-foreground/5 p-4 lg:sticky lg:top-20 lg:self-start">
             <h2 className="mb-3 text-sm font-semibold">저장된 시간표 {timetables.length}개</h2>
             <SavedList
               timetables={timetables}
@@ -61,7 +62,7 @@ export default function MyTimetables() {
               onOpen={setOpenedId}
               onRemove={remove}
             />
-          </section>
+          </Card>
 
           <div className="min-w-0">
             {opened ? (

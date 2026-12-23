@@ -1,4 +1,5 @@
 import { Button } from "@dohun0310/components/button";
+import { Card } from "@dohun0310/components/card";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -20,7 +21,7 @@ import type { SemesterKey } from "@/lib/timetable/types";
 
 function CatalogUnavailable() {
   return (
-    <div className="bg-foreground/5 rounded-lg border border-gray-100 p-10 text-center dark:border-gray-800">
+    <Card className="block bg-foreground/5 p-10 text-center">
       <h2 className="text-base font-semibold">강좌 정보를 불러오지 못했습니다</h2>
       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
         잠시 후 다시 시도해주세요. 저장한 시간표는 지금도 확인할 수 있습니다.
@@ -28,7 +29,7 @@ function CatalogUnavailable() {
       <Button asChild className="mt-4 h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
         <Link href="/my">내 시간표 보기</Link>
       </Button>
-    </div>
+    </Card>
   );
 }
 
