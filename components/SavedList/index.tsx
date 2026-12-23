@@ -1,10 +1,10 @@
 "use client";
 
 import { Button } from "@dohun0310/components/button";
+import { cn } from "cn";
 
 import type { SavedTimetable } from "@/lib/contracts/timetable-shelf";
 import { totalCredits } from "@/lib/timetable/credits";
-import { cn } from "@/lib/utils/cn";
 
 function savedAtText(savedAt: string): string {
   const date = new Date(savedAt);

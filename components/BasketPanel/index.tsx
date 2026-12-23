@@ -4,6 +4,7 @@ import { Alert } from "@dohun0310/components/alert";
 import { Badge } from "@dohun0310/components/badge";
 import { Button } from "@dohun0310/components/button";
 import { Card } from "@dohun0310/components/card";
+import { cn } from "cn";
 import { useState } from "react";
 
 import { useBasket } from "@/components/BasketProvider";
@@ -11,7 +12,6 @@ import type { SweepReport } from "@/lib/contracts/timetable-shelf";
 import { isSchedulable } from "@/lib/timetable/schedulability";
 import type { Basket, Course } from "@/lib/timetable/types";
 import { professorText, scheduleLines } from "@/lib/utils/course-format";
-import { cn } from "@/lib/utils/cn";
 
 function BasketSection({
   course,

@@ -5817,7 +5817,7 @@ __metadata:
     "@types/node": "npm:^26"
     "@types/react": "npm:19.3.3"
     "@types/react-dom": "npm:19.3.0"
-    clsx: "npm:^2.1.1"
+    cn: "npm:^0.5.2"
     eslint: "npm:9.39.5"
     eslint-config-next: "npm:16.5.1"
     next: "npm:16.5.1"
@@ -5825,7 +5825,6 @@ __metadata:
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
     server-only: "npm:^0.0.1"
-    tailwind-merge: "npm:^3.7.3"
     tailwindcss: "npm:^4"
     typescript: "npm:^6"
   languageName: unknown
@@ -6034,13 +6033,6 @@ __metadata:
   version: 1.0.0
   resolution: "supports-preserve-symlinks-flag@npm:1.0.0"
   checksum: 10c0/6c4032340701a9950865f7ae8ef38578d8d7053f5e10518076e6554a9381fa91bd9c6850193695c141f32b21f979c985db07265a758867bac95de05f7d8aeb39
-  languageName: node
-  linkType: hard
-
-"tailwind-merge@npm:^3.7.3":
-  version: 3.7.3
-  resolution: "tailwind-merge@npm:3.7.3"
-  checksum: 10c0/df4416035adf670ca344a1cdb5ec2c3fa2a87800d3bf9f441a4a19fc239640f272874cf02f215d8f79937e8edc7d3e69e09d91dce1a80dc8d40840f8fa91acc0
   languageName: node
   linkType: hard
 

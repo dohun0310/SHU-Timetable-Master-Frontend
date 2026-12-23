@@ -1,9 +1,9 @@
 "use client";
 
 import { Button } from "@dohun0310/components/button";
+import { cn } from "cn";
 
 import { useBasket } from "@/components/BasketProvider";
-import { cn } from "@/lib/utils/cn";
 import type { Course } from "@/lib/timetable/types";
 
 export default function BasketButton({ course }: { course: Course }) {

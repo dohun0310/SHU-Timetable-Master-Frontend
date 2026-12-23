@@ -1,11 +1,12 @@
 "use client";
 
+import { cn } from "cn";
+
 import UnscheduledList from "@/components/UnscheduledList";
 import { cellItems } from "@/lib/timetable/cells";
 import { totalCredits } from "@/lib/timetable/credits";
 import { blocksAt, buildGrid, isBlockStart, type GridBlock } from "@/lib/timetable/grid";
 import { weekdayLabels, type Course } from "@/lib/timetable/types";
-import { cn } from "@/lib/utils/cn";
 
 const cellClass = "border border-gray-100 dark:border-gray-800";
 
