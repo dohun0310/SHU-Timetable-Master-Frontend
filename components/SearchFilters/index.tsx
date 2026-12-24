@@ -72,6 +72,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
 
   const selectedCategories = listOf("category");
   const selectedDays = listOf("day");
+  const selectedRemote = searchParams.get("remote") === "true";
 
   /**
    * 칩은 폼 값이지만 클릭으로 다루면 iOS에서 엉뚱한 칩이 켜진다(공용 Toggle 주석 참고).
@@ -83,9 +84,10 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     urlKey,
     categories: selectedCategories,
     days: selectedDays,
+    remote: selectedRemote,
   });
   if (chips.urlKey !== urlKey) {
-    setChips({ urlKey, categories: selectedCategories, days: selectedDays });
+    setChips({ urlKey, categories: selectedCategories, days: selectedDays, remote: selectedRemote });
   }
 
   const setChip = (key: "categories" | "days", value: string, pressed: boolean) => {
@@ -140,6 +142,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     put("endBefore", form.get("endBefore"));
     put("minCredits", form.get("minCredits"));
     put("maxCredits", form.get("maxCredits"));
+    put("remote", form.get("remote"));
     const sort = form.get("sort");
     if (typeof sort === "string" && sort !== "name") params.set("sort", sort);
 
@@ -151,7 +154,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
 
   const handleReset = () => {
     setUnknownFields([]);
-    setChips({ urlKey: "", categories: [], days: [] });
+    setChips({ urlKey: "", categories: [], days: [], remote: false });
     router.push("/");
   };
 
@@ -381,6 +384,20 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           {orderedDays.map((day) => (
             <input key={day} type="hidden" name="day" value={day} />
           ))}
+        </fieldset>
+
+        <fieldset className="mt-3">
+          <legend className={labelClass()}>수업 방식</legend>
+          <Toggle
+            variant="outline"
+            pressed={chips.remote}
+            aria-label="수업 방식 원격수업만"
+            onPressedChange={(pressed) => setChips((previous) => ({ ...previous, remote: pressed }))}
+            className={`${chipClass(chips.remote)} gap-1.5 px-2.5 py-1`}
+          >
+            원격수업만
+          </Toggle>
+          {chips.remote ? <input type="hidden" name="remote" value="true" /> : null}
         </fieldset>
 
         <div className="mt-4 flex gap-2">
