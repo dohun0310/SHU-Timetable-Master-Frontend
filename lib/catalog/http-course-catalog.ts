@@ -56,7 +56,7 @@ interface BackendCoursePage extends Omit<CoursePage, "courses"> {
 
 function toSearchParams(query: CourseQuery): string {
   const params = new URLSearchParams();
-  const put = (key: string, value: string | number | undefined) => {
+  const put = (key: string, value: string | number | boolean | undefined) => {
     if (value !== undefined && value !== "") params.set(key, String(value));
   };
   const putAll = (key: string, values: string[] | undefined) => {
@@ -73,6 +73,7 @@ function toSearchParams(query: CourseQuery): string {
   put("endBefore", query.endBefore);
   put("minCredits", query.minCredits);
   put("maxCredits", query.maxCredits);
+  put("remote", query.remote);
   put("page", query.page);
   put("size", query.size);
   put("sort", query.sort);

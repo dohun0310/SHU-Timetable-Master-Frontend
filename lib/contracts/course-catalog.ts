@@ -13,6 +13,7 @@ export interface CourseQuery {
   endBefore?: string;
   minCredits?: number;
   maxCredits?: number;
+  remote?: boolean;
   page?: number;
   size?: number;
   sort?: CourseSort;
