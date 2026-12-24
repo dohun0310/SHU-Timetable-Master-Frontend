@@ -6,11 +6,29 @@ import { Input } from "@dohun0310/components/input";
 import { Label } from "@dohun0310/components/label";
 import { NativeSelect } from "@dohun0310/components/native-select";
 import { Toggle } from "@dohun0310/components/toggle";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import type { CatalogFilter, CatalogFilters } from "@/lib/contracts/course-catalog";
-import { weekdayLabels, weekdays } from "@/lib/timetable/types";
+import { weekdayLabels, weekdays, type CourseCategory } from "@/lib/timetable/types";
+
+/**
+ * 이수구분은 SAP 개설과목 탭 순서대로 다섯 개를 늘 보여준다. 이번 학기에 강좌가 없는 이수구분은
+ * 누를 수 없게 둔다. 분야가 있는 이수구분은 고른 뒤 영역·과정·학과를 하나 더 고를 수 있다.
+ * 학과는 이수구분과 관계없이 주관학과로 거르므로 `department`로 보낸다.
+ */
+const categoryOptions: Array<{
+  id: CourseCategory;
+  label: string;
+  areaLabel?: string;
+  areaParam?: "area" | "department";
+}> = [
+  { id: "BASIC_LIBERAL_ARTS", label: "기초교양" },
+  { id: "CORE_LIBERAL_ARTS", label: "핵심교양", areaLabel: "영역", areaParam: "area" },
+  { id: "MICRO_DEGREE", label: "마이크로디그리", areaLabel: "과정", areaParam: "area" },
+  { id: "MAJOR", label: "학과/전공", areaLabel: "학과", areaParam: "department" },
+  { id: "TEACHING", label: "교직" },
+];
 
 const sortOptions: Array<{ value: string; label: string }> = [
   { value: "name", label: "강좌명순" },
@@ -70,9 +88,14 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       .map((value) => value.trim())
       .filter(Boolean);
 
-  const selectedCategories = listOf("category");
   const selectedDays = listOf("day");
   const selectedRemote = searchParams.get("remote") === "true";
+  const selectedDepartment = searchParams.get("department") ?? "";
+  // 학과만 고른 URL은 학과/전공을 고른 상태로 보여준다. 이수구분이 여럿인 예전 URL은 처음 하나만 남긴다.
+  const urlCategory = listOf("category")[0] ?? (selectedDepartment ? "MAJOR" : undefined);
+  const selectedCategories = urlCategory ? [urlCategory] : [];
+  const selectedArea =
+    urlCategory === "MAJOR" ? selectedDepartment : (searchParams.get("area") ?? "");
 
   /**
    * 칩은 폼 값이지만 클릭으로 다루면 iOS에서 엉뚱한 칩이 켜진다(공용 Toggle 주석 참고).
@@ -85,12 +108,19 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     categories: selectedCategories,
     days: selectedDays,
     remote: selectedRemote,
+    area: selectedArea,
   });
   if (chips.urlKey !== urlKey) {
-    setChips({ urlKey, categories: selectedCategories, days: selectedDays, remote: selectedRemote });
+    setChips({
+      urlKey,
+      categories: selectedCategories,
+      days: selectedDays,
+      remote: selectedRemote,
+      area: selectedArea,
+    });
   }
 
-  const setChip = (key: "categories" | "days", value: string, pressed: boolean) => {
+  const setChip = (key: "days", value: string, pressed: boolean) => {
     setChips((previous) => ({
       ...previous,
       [key]: pressed
@@ -99,10 +129,45 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     }));
   };
 
+  /**
+   * 공용 Toggle은 누르는 순간 상태를 바꾸고, 터치가 스크롤로 취소되면 이전 값으로 되돌린다.
+   * 이수구분은 다른 칩과 분야까지 함께 바꾸므로 되돌릴 때는 누르기 전 상태를 통째로 복원한다.
+   */
+  const beforeTouch = useRef<{ categories: string[]; area: string } | null>(null);
+  const touchCancelled = useRef(false);
+
+  /** 분야는 이수구분 하나 안에서만 고를 수 있으므로 이수구분은 하나만 고른다. 바꾸면 분야는 비운다. */
+  const setCategory = (category: string, pressed: boolean) => {
+    const saved = beforeTouch.current;
+    if (touchCancelled.current && saved) {
+      touchCancelled.current = false;
+      beforeTouch.current = null;
+      setChips((previous) => ({ ...previous, ...saved }));
+      return;
+    }
+    setChips((previous) => ({ ...previous, categories: pressed ? [category] : [], area: "" }));
+  };
+
+  const categoryCount = (id: string) =>
+    filters.categories.find((category) => category.id === id)?.count ?? 0;
+
   /** 같은 선택이면 누른 순서와 무관하게 같은 URL이 나와야 공유·캐시가 흔들리지 않는다. */
-  const orderedCategories = filters.categories
+  const orderedCategories = categoryOptions
     .map((category) => category.id)
     .filter((id) => chips.categories.includes(id));
+  const areaCategory =
+    orderedCategories.length === 1
+      ? categoryOptions.find((category) => category.id === orderedCategories[0] && category.areaLabel)
+      : undefined;
+  const areaOptions: CatalogFilter[] = !areaCategory
+    ? []
+    : areaCategory.areaParam === "department"
+      ? filters.departments
+      : filters.areas.filter((area) => area.category === areaCategory.id);
+  // 카탈로그가 바뀌어 URL의 분야가 목록에 없어도 걸려 있는 조건이 화면에 보이고 풀 수 있어야 한다.
+  const missingArea =
+    chips.area && !areaOptions.some((area) => area.id === chips.area) ? chips.area : null;
+  const sendCategory = !(areaCategory?.areaParam === "department" && chips.area);
   const orderedDays = weekdays.filter((day) => chips.days.includes(day));
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -134,6 +199,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
 
     put("q", form.get("q"));
     putAll("category", form.getAll("category"));
+    put("area", form.get("area"));
     put("department", form.get("department"));
     putByLabel("major", "전공", majorIndex);
     putByLabel("professor", "교수", professorIndex);
@@ -154,7 +220,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
 
   const handleReset = () => {
     setUnknownFields([]);
-    setChips({ urlKey: "", categories: [], days: [], remote: false });
+    setChips({ urlKey: "", categories: [], days: [], remote: false, area: "" });
     router.push("/");
   };
 
@@ -206,25 +272,6 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               placeholder="강좌명, 과목코드, 교수명"
               className={fieldClass()}
             />
-          </div>
-
-          <div className={selectWrapperClass}>
-            <Label className={labelClass()} htmlFor="filter-department">
-              학과
-            </Label>
-            <NativeSelect
-              id="filter-department"
-              name="department"
-              defaultValue={searchParams.get("department") ?? ""}
-              className={selectClass()}
-            >
-              <option value="">전체</option>
-              {filters.departments.map((department) => (
-                <option key={department.id} value={department.id}>
-                  {department.label} ({department.count})
-                </option>
-              ))}
-            </NativeSelect>
           </div>
 
           <div className={selectWrapperClass}>
@@ -347,22 +394,62 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
         <fieldset className="mt-3">
           <legend className={labelClass()}>이수구분</legend>
           <div className="flex flex-wrap gap-1.5">
-            {filters.categories.map((category) => (
-              <Toggle
-                key={category.id}
-                variant="outline"
-                pressed={chips.categories.includes(category.id)}
-                onPressedChange={(pressed) => setChip("categories", category.id, pressed)}
-                aria-label={`이수구분 ${category.label}`}
-                className={`${chipClass(chips.categories.includes(category.id))} gap-1.5 px-2.5 py-1`}
-              >
-                {category.label} ({category.count})
-              </Toggle>
-            ))}
+            {categoryOptions.map((category) => {
+              const pressed = chips.categories.includes(category.id);
+              const count = categoryCount(category.id);
+              return (
+                <Toggle
+                  key={category.id}
+                  variant="outline"
+                  pressed={pressed}
+                  disabled={count === 0 && !pressed}
+                  onPressedChange={(next) => setCategory(category.id, next)}
+                  onPointerDown={() => {
+                    beforeTouch.current = { categories: chips.categories, area: chips.area };
+                    touchCancelled.current = false;
+                  }}
+                  onPointerCancel={() => {
+                    touchCancelled.current = true;
+                  }}
+                  onPointerUp={() => {
+                    beforeTouch.current = null;
+                  }}
+                  className={`${chipClass(pressed)} gap-1.5 px-2.5 py-1`}
+                >
+                  {category.label} ({count})
+                </Toggle>
+              );
+            })}
           </div>
-          {orderedCategories.map((category) => (
-            <input key={category} type="hidden" name="category" value={category} />
-          ))}
+          {sendCategory
+            ? orderedCategories.map((category) => (
+                <input key={category} type="hidden" name="category" value={category} />
+              ))
+            : null}
+          {areaCategory && (areaOptions.length > 0 || missingArea) ? (
+            <div className={`${selectWrapperClass} mt-2 sm:max-w-sm`}>
+              <Label className={labelClass()} htmlFor="filter-area">
+                {areaCategory.label} {areaCategory.areaLabel}
+              </Label>
+              <NativeSelect
+                id="filter-area"
+                name={areaCategory.areaParam}
+                value={chips.area}
+                onChange={(event) =>
+                  setChips((previous) => ({ ...previous, area: event.target.value }))
+                }
+                className={selectClass()}
+              >
+                <option value="">전체</option>
+                {missingArea ? <option value={missingArea}>{missingArea} (목록에 없음)</option> : null}
+                {areaOptions.map((area) => (
+                  <option key={area.id} value={area.id}>
+                    {area.label} ({area.count})
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          ) : null}
         </fieldset>
 
         <fieldset className="mt-3">

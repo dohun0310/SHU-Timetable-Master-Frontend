@@ -7,6 +7,7 @@ export interface CourseQuery {
   categories?: CourseCategory[];
   departments?: string[];
   majors?: string[];
+  areas?: string[];
   professors?: string[];
   days?: Weekday[];
   startAfter?: string;
@@ -33,12 +34,18 @@ export interface CatalogFilter {
   count: number;
 }
 
+/** 이수구분 안의 분야를 나타낸다. 핵심교양은 영역이고 마이크로디그리는 과정이다. */
+export interface AreaFilter extends CatalogFilter {
+  category: CourseCategory;
+}
+
 export interface CatalogFilters {
   categories: CatalogFilter[];
   departments: CatalogFilter[];
   majors: CatalogFilter[];
   professors: CatalogFilter[];
   days: CatalogFilter[];
+  areas: AreaFilter[];
 }
 
 export interface CatalogMeta {
