@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
+import { Card } from "@dohun0310/components/card";
+
 /** 저장본이 깨져 렌더가 터진 경우에도 사용자가 DevTools 없이 빠져나올 수 있어야 한다. */
 export default function RecoveryScreen({
   onRetry,
@@ -15,28 +18,25 @@ export default function RecoveryScreen({
   };
 
   return (
-    <div className="bg-foreground/5 rounded-lg border border-gray-100 p-10 text-center dark:border-gray-800">
+    <Card className="block bg-foreground/5 p-10 text-center">
       <h2 className="text-base font-semibold">화면을 표시하지 못했습니다</h2>
       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-        저장된 바구니가 손상되었을 수 있습니다. 아래 버튼을 누르면 저장된 바구니를 비우고 처음부터
-        다시 시작합니다.
+        저장된 바구니가 손상되었을 수 있습니다. 아래 버튼을 누르면 바구니를 비우고 처음부터 다시
+        시작합니다. 확정한 시간표는 지우지 않습니다.
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <button
+        <Button type="button" onClick={clearAndRestart} className="h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
+          바구니 비우고 새로 시작
+        </Button>
+        <Button
           type="button"
-          onClick={clearAndRestart}
-          className="bg-foreground text-background hover:bg-foreground/85 rounded-md px-4 py-2 text-sm font-medium"
-        >
-          저장된 바구니 비우고 새로 시작
-        </button>
-        <button
-          type="button"
+          variant="outline"
           onClick={onRetry}
-          className="rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-500 dark:border-gray-700 dark:text-gray-400"
+          className="h-auto bg-transparent text-gray-500 hover:bg-transparent hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input"
         >
           다시 시도
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }

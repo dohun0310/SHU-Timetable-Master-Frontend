@@ -1,11 +1,14 @@
 "use client";
 
+import { Button } from "@dohun0310/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@dohun0310/components/tooltip";
+import { cn } from "cn";
+
 import UnscheduledList from "@/components/UnscheduledList";
 import { cellItems } from "@/lib/timetable/cells";
 import { totalCredits } from "@/lib/timetable/credits";
 import { blocksAt, buildGrid, isBlockStart, type GridBlock } from "@/lib/timetable/grid";
 import { weekdayLabels, type Course } from "@/lib/timetable/types";
-import { cn } from "@/lib/utils/cn";
 
 const cellClass = "border border-gray-100 dark:border-gray-800";
 
@@ -40,14 +43,21 @@ function Block({
           <span className="flex items-start gap-0.5">
             <span className="min-w-0 flex-1 truncate font-medium">{course.name}</span>
             {onRemove ? (
-              <button
-                type="button"
-                onClick={() => onRemove(course.id)}
-                aria-label={`${course.name} 빼기`}
-                className="hover:bg-foreground/20 shrink-0 rounded px-0.5"
-              >
-                ×
-              </button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size={null}
+                    onClick={() => onRemove(course.id)}
+                    aria-label={`${course.name} 빼기`}
+                    className="hover:bg-foreground/20 h-auto shrink-0 rounded px-0.5 text-[length:inherit] font-normal hover:text-current transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
+                  >
+                    ×
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{course.name} 빼기</TooltipContent>
+              </Tooltip>
             ) : null}
           </span>
           {locations.length > 0 ? (

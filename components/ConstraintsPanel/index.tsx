@@ -1,12 +1,27 @@
 "use client";
 
+import { Alert } from "@dohun0310/components/alert";
+import { Card } from "@dohun0310/components/card";
+import { Input } from "@dohun0310/components/input";
+import { Label } from "@dohun0310/components/label";
+import { Toggle } from "@dohun0310/components/toggle";
+
 import { useBasket } from "@/components/BasketProvider";
-import ToggleChip from "@/components/ToggleChip";
+import TimeField from "@/components/TimeField";
 import { weekdayLabels, weekdays, type Weekday } from "@/lib/timetable/types";
 
 const fieldClass =
-  "bg-background w-full appearance-none rounded-md border border-gray-200 px-2.5 py-1.5 text-sm placeholder:text-gray-400 focus:border-gray-500 focus:outline-none dark:border-gray-700";
+  "h-auto appearance-none bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-gray-400 selection:bg-[color:revert] selection:text-[color:revert] focus:border-gray-500 focus-visible:border-gray-500 focus-visible:ring-0 aria-invalid:border-input aria-invalid:focus:border-gray-500 aria-invalid:focus-visible:border-gray-500";
 const labelClass = "mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400";
+
+/** 칩은 hover 때 색이 바뀌지 않고, 누르면 전경색으로 채워진다. */
+function chipClass(pressed: boolean): string {
+  const base =
+    "h-auto min-w-0 text-xs font-normal whitespace-normal transition-none hover:bg-transparent focus-visible:border-input focus-visible:ring-2 focus-visible:ring-gray-500";
+  return pressed
+    ? base
+    : `${base} text-gray-700 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300`;
+}
 
 /** 공강일은 주말을 뺀 월~금만 고른다. */
 const selectableDays = weekdays.filter((day) => day !== "SATURDAY" && day !== "SUNDAY");
@@ -25,70 +40,59 @@ export default function ConstraintsPanel() {
   const { minCredits, maxCredits } = constraints;
   const invalidRange = minCredits !== null && maxCredits !== null && minCredits > maxCredits;
 
-  const toggleFreeDay = (day: Weekday) => {
+  const setFreeDay = (day: Weekday, pressed: boolean) => {
     setConstraints((previous) => ({
       ...previous,
-      freeDays: previous.freeDays.includes(day)
-        ? previous.freeDays.filter((selected) => selected !== day)
-        : [...previous.freeDays, day],
+      freeDays: pressed
+        ? [...previous.freeDays.filter((selected) => selected !== day), day]
+        : previous.freeDays.filter((selected) => selected !== day),
     }));
   };
 
   return (
-    <section className="bg-foreground/5 rounded-lg border border-gray-100 p-4 dark:border-gray-800">
+    <Card className="block bg-foreground/5 p-4">
       <h2 className="mb-3 text-sm font-semibold">조합 조건</h2>
 
       <fieldset>
         <legend className={labelClass}>공강일</legend>
         <div className="flex flex-wrap gap-1.5">
           {selectableDays.map((day) => (
-            <ToggleChip
+            <Toggle
               key={day}
+              variant="outline"
               pressed={constraints.freeDays.includes(day)}
-              onToggle={() => toggleFreeDay(day)}
-              label={`공강일 ${weekdayLabels[day]}`}
-              className="h-8 w-8"
+              onPressedChange={(pressed) => setFreeDay(day, pressed)}
+              aria-label={`공강일 ${weekdayLabels[day]}`}
+              className={`${chipClass(constraints.freeDays.includes(day))} h-8 w-8 px-0`}
             >
               {weekdayLabels[day]}
-            </ToggleChip>
+            </Toggle>
           ))}
         </div>
       </fieldset>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
+        <TimeField
+          id="constraint-avoid-before"
+          label="이 시각 이전 회피"
+          value={constraints.avoidBefore ?? ""}
+          onValueChange={(value) =>
+            setConstraints((previous) => ({ ...previous, avoidBefore: toTime(value) }))
+          }
+        />
+        <TimeField
+          id="constraint-avoid-after"
+          label="이 시각 이후 회피"
+          value={constraints.avoidAfter ?? ""}
+          onValueChange={(value) =>
+            setConstraints((previous) => ({ ...previous, avoidAfter: toTime(value) }))
+          }
+        />
         <div>
-          <label className={labelClass} htmlFor="constraint-avoid-before">
-            이 시각 이전 회피
-          </label>
-          <input
-            id="constraint-avoid-before"
-            type="time"
-            value={constraints.avoidBefore ?? ""}
-            onChange={(event) =>
-              setConstraints((previous) => ({ ...previous, avoidBefore: toTime(event.target.value) }))
-            }
-            className={fieldClass}
-          />
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="constraint-avoid-after">
-            이 시각 이후 회피
-          </label>
-          <input
-            id="constraint-avoid-after"
-            type="time"
-            value={constraints.avoidAfter ?? ""}
-            onChange={(event) =>
-              setConstraints((previous) => ({ ...previous, avoidAfter: toTime(event.target.value) }))
-            }
-            className={fieldClass}
-          />
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="constraint-min-credits">
+          <Label className={labelClass} htmlFor="constraint-min-credits">
             최소 학점
-          </label>
-          <input
+          </Label>
+          <Input
             id="constraint-min-credits"
             type="number"
             min={0}
@@ -103,10 +107,10 @@ export default function ConstraintsPanel() {
           />
         </div>
         <div>
-          <label className={labelClass} htmlFor="constraint-max-credits">
+          <Label className={labelClass} htmlFor="constraint-max-credits">
             최대 학점
-          </label>
-          <input
+          </Label>
+          <Input
             id="constraint-max-credits"
             type="number"
             min={0}
@@ -123,14 +127,14 @@ export default function ConstraintsPanel() {
       </div>
 
       {invalidRange ? (
-        <p
+        <Alert
+          variant="warning"
           id="constraint-credits-error"
-          role="alert"
-          className="mt-2 rounded border border-orange-300 bg-orange-50 px-2 py-1 text-xs text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
+          className="mt-2 static block rounded px-2 py-1 text-xs"
         >
           최소 학점이 최대 학점보다 큽니다. 범위를 다시 확인해주세요.
-        </p>
+        </Alert>
       ) : null}
-    </section>
+    </Card>
   );
 }

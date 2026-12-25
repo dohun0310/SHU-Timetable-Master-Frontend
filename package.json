@@ -9,13 +9,13 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "clsx": "^2.1.1",
+    "@dohun0310/components": "^0.2.1",
+    "cn": "^0.5.2",
     "next": "16.5.1",
     "pretendard": "^1.3.9",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "^0.0.1",
-    "tailwind-merge": "^3.7.3"
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -27,7 +27,7 @@
     "tailwindcss": "^4",
     "typescript": "^6"
   },
-  "packageManager": "yarn@4.19.0",
+  "packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba",
   "resolutions": {
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0"

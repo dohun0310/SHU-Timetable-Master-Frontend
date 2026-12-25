@@ -32,13 +32,14 @@ function readData(key: string): unknown {
   }
 }
 
-/** 저장본이 깨져 화면이 터졌을 때 사용자가 스스로 빠져나오는 유일한 길. */
-export function clearStoredData(): void {
+/**
+ * 저장본이 깨져 화면이 터졌을 때 사용자가 스스로 빠져나오는 유일한 길. 작업 중인 바구니만 지운다.
+ * 확정한 시간표는 읽을 때 검증해 깨진 항목을 걸러 내므로, 함께 지우면 멀쩡한 저장본까지 잃는다.
+ */
+export function clearWorkspaceData(): void {
   if (typeof window === "undefined") return;
   try {
-    for (const key of Object.keys(window.localStorage)) {
-      if (key.startsWith(keyPrefix)) window.localStorage.removeItem(key);
-    }
+    window.localStorage.removeItem(workspaceKey);
   } catch {
     // 접근 자체가 막힌 경우. 지울 것도 없다.
   }
@@ -51,8 +52,8 @@ export class LocalTimetableShelf implements TimetableShelf {
     return parseWorkspace(readData(workspaceKey));
   }
 
-  saveWorkspace(workspace: Workspace): void {
-    this.write(workspaceKey, workspace);
+  saveWorkspace(workspace: Workspace): boolean {
+    return this.write(workspaceKey, workspace);
   }
 
   /** 저장본이 깨져 걸러졌으면(참조가 달라짐) 정리된 값으로 곧장 되써서 쓰레기를 남기지 않는다. */
@@ -65,12 +66,12 @@ export class LocalTimetableShelf implements TimetableShelf {
     return parsed;
   }
 
-  saveTimetable(timetable: SavedTimetable): void {
+  saveTimetable(timetable: SavedTimetable): boolean {
     const next = [
       ...this.listTimetables().filter((saved) => saved.id !== timetable.id),
       timetable,
     ];
-    this.write(savedKey, next);
+    return this.write(savedKey, next);
   }
 
   removeTimetable(id: string): void {
@@ -128,14 +129,15 @@ export class LocalTimetableShelf implements TimetableShelf {
     return this.persistable;
   }
 
-  private write(key: string, data: unknown): void {
-    if (typeof window === "undefined") return;
+  private write(key: string, data: unknown): boolean {
+    if (typeof window === "undefined") return false;
     try {
       window.localStorage.setItem(key, JSON.stringify({ version, data } satisfies Envelope));
       this.persistable = true;
     } catch {
       this.persistable = false;
     }
+    return this.persistable;
   }
 }
 

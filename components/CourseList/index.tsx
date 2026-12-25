@@ -1,12 +1,15 @@
+import { Empty, EmptyDescription } from "@dohun0310/components/empty";
+import { Skeleton } from "@dohun0310/components/skeleton";
+
 import CourseCard from "@/components/CourseCard";
 import type { CoursePage } from "@/lib/contracts/course-catalog";
 
 export default function CourseList({ page }: { page: CoursePage }) {
   if (page.courses.length === 0) {
     return (
-      <div className="bg-foreground/5 rounded-lg border border-dashed border-gray-200 p-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
-        조건에 맞는 강좌가 없습니다.
-      </div>
+      <Empty className="bg-foreground/5 flex-none gap-0 border border-gray-200 p-10 md:p-10 dark:border-gray-700">
+        <EmptyDescription className="text-sm">조건에 맞는 강좌가 없습니다.</EmptyDescription>
+      </Empty>
     );
   }
 
@@ -34,10 +37,9 @@ export function CourseListSkeleton() {
       <p className="text-sm text-gray-500 dark:text-gray-400">강좌를 불러오는 중입니다…</p>
       <ul className="flex flex-col gap-2">
         {Array.from({ length: 6 }, (_, index) => (
-          <li
-            key={index}
-            className="bg-foreground/5 h-28 animate-pulse rounded-lg border border-gray-100 dark:border-gray-800"
-          />
+          <li key={index}>
+            <Skeleton className="bg-foreground/5 h-28 rounded-lg border border-gray-100 dark:border-gray-800" />
+          </li>
         ))}
       </ul>
     </div>

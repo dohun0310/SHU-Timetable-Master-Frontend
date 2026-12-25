@@ -1,6 +1,7 @@
 import "server-only";
 
 import type {
+  AreaFilter,
   CatalogFilter,
   CatalogFilters,
   CatalogMeta,
@@ -18,12 +19,18 @@ interface BackendCatalogFilter {
   count: number;
 }
 
+interface BackendAreaFilter extends BackendCatalogFilter {
+  category: AreaFilter["category"];
+}
+
 interface BackendCatalogFilters {
   categories: BackendCatalogFilter[];
   departments: BackendCatalogFilter[];
   majors: BackendCatalogFilter[];
   professors: BackendCatalogFilter[];
   days: BackendCatalogFilter[];
+  /** 분야를 기록하기 전의 백엔드에는 없다. */
+  areas?: BackendAreaFilter[];
 }
 
 interface MetaResponse {
@@ -47,6 +54,7 @@ function toCatalogFilters(raw: BackendCatalogFilters): CatalogFilters {
     majors: raw.majors.map(toCatalogFilter),
     professors: raw.professors.map(toCatalogFilter),
     days: raw.days.map(toCatalogFilter),
+    areas: (raw.areas ?? []).map((area) => ({ ...toCatalogFilter(area), category: area.category })),
   };
 }
 
@@ -56,7 +64,7 @@ interface BackendCoursePage extends Omit<CoursePage, "courses"> {
 
 function toSearchParams(query: CourseQuery): string {
   const params = new URLSearchParams();
-  const put = (key: string, value: string | number | undefined) => {
+  const put = (key: string, value: string | number | boolean | undefined) => {
     if (value !== undefined && value !== "") params.set(key, String(value));
   };
   const putAll = (key: string, values: string[] | undefined) => {
@@ -67,12 +75,14 @@ function toSearchParams(query: CourseQuery): string {
   putAll("category", query.categories);
   putAll("department", query.departments);
   putAll("major", query.majors);
+  putAll("area", query.areas);
   putAll("professor", query.professors);
   putAll("day", query.days);
   put("startAfter", query.startAfter);
   put("endBefore", query.endBefore);
   put("minCredits", query.minCredits);
   put("maxCredits", query.maxCredits);
+  put("remote", query.remote);
   put("page", query.page);
   put("size", query.size);
   put("sort", query.sort);

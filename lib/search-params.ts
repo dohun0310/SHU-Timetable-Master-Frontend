@@ -22,7 +22,7 @@ function many(params: RawParams, key: string): string[] | undefined {
 
 export interface ParsedCourseQuery {
   query: CourseQuery;
-  /** 숫자로 읽을 수 없어 백엔드에 넘기지 못한 파라미터. 다른 조건과 똑같이 안내한다. */
+  /** 숫자나 정해진 값으로 읽을 수 없어 백엔드에 넘기지 못한 파라미터. 다른 조건과 똑같이 안내한다. */
   unreadableFields: string[];
 }
 
@@ -39,17 +39,28 @@ export function parseCourseQuery(params: RawParams): ParsedCourseQuery {
     return undefined;
   };
 
+  /** 화면에서 켜고 끌 수 있는 값은 `true`뿐이므로 그 밖의 값은 적용하지 않은 조건으로 안내한다. */
+  const flag = (key: string): true | undefined => {
+    const raw = one(params, key);
+    if (raw === undefined) return undefined;
+    if (raw === "true") return true;
+    unreadableFields.push(key);
+    return undefined;
+  };
+
   const query: CourseQuery = {
     q: one(params, "q"),
     categories: many(params, "category") as CourseCategory[] | undefined,
     departments: many(params, "department"),
     majors: many(params, "major"),
+    areas: many(params, "area"),
     professors: many(params, "professor"),
     days: many(params, "day") as Weekday[] | undefined,
     startAfter: one(params, "startAfter"),
     endBefore: one(params, "endBefore"),
     minCredits: number("minCredits"),
     maxCredits: number("maxCredits"),
+    remote: flag("remote"),
     page: number("page") ?? 1,
     size: number("size") ?? defaultPageSize,
     sort: (one(params, "sort") as CourseSort | undefined) ?? "name",
@@ -67,6 +78,8 @@ const queryKeyByField: Record<string, keyof CourseQuery> = {
   departments: "departments",
   major: "majors",
   majors: "majors",
+  area: "areas",
+  areas: "areas",
   professor: "professors",
   professors: "professors",
   day: "days",
@@ -75,6 +88,7 @@ const queryKeyByField: Record<string, keyof CourseQuery> = {
   endBefore: "endBefore",
   minCredits: "minCredits",
   maxCredits: "maxCredits",
+  remote: "remote",
   page: "page",
   size: "size",
   sort: "sort",
@@ -85,12 +99,14 @@ const fieldLabels: Record<string, string> = {
   categories: "이수구분",
   departments: "학과",
   majors: "전공",
+  areas: "분야",
   professors: "교수",
   days: "요일",
   startAfter: "시작 시각",
   endBefore: "종료 시각",
   minCredits: "최소 학점",
   maxCredits: "최대 학점",
+  remote: "원격수업",
   page: "페이지",
   size: "표시 개수",
   sort: "정렬",

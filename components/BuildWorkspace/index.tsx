@@ -1,16 +1,20 @@
 "use client";
 
+import { Alert } from "@dohun0310/components/alert";
+import { Button } from "@dohun0310/components/button";
+import { Input } from "@dohun0310/components/input";
+import { Spinner } from "@dohun0310/components/spinner";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { generateTimetables } from "@/app/build/actions";
+import { generateTimetables, type GenerateOutcome } from "@/app/build/actions";
 import BasketPanel from "@/components/BasketPanel";
 import { useBasket } from "@/components/BasketProvider";
 import CandidateNav from "@/components/CandidateNav";
 import ConstraintsPanel from "@/components/ConstraintsPanel";
 import ExportButtons from "@/components/ExportButtons";
 import TimetableBoard from "@/components/TimetableBoard";
-import type { GenerateResult } from "@/lib/contracts/timetable-maker";
+import { generateLimits, type GenerateResult } from "@/lib/contracts/timetable-maker";
 import { conflictingCourseIds } from "@/lib/timetable/conflict";
 import { unschedulableCourses } from "@/lib/timetable/schedulability";
 import {
@@ -24,8 +28,11 @@ import {
 const candidateLimit = 20;
 
 type Feedback =
+  | { kind: "tooLarge"; message: string }
+  | { kind: "missing"; courseIds: string[] }
   | { kind: "unschedulable"; courses: Course[] }
   | { kind: "empty" }
+  | { kind: "truncated" }
   | { kind: "invalid" | "unavailable"; message: string };
 
 /** 조합에 쓴 결과와, 그 결과를 만든 입력. 입력이 바뀌었는지 렌더 중에 비교하려고 함께 들고 있는다. */
@@ -74,27 +81,75 @@ function constraintLines(constraints: Constraints): string[] {
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div
+    <Alert
+      variant="warning"
       role="status"
-      className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-800 dark:bg-orange-900 dark:text-orange-200"
+      className="static block rounded-lg p-3 text-sm"
     >
       {children}
-    </div>
+    </Alert>
   );
 }
 
 function FeedbackNotice({
   feedback,
   constraints,
+  courses,
+  onRemoveMissing,
 }: {
   feedback: Feedback;
   constraints: Constraints;
+  courses: Record<string, Course>;
+  onRemoveMissing: (courseIds: string[]) => void;
 }) {
+  /** 백엔드는 id만 알려준다. 이름은 담을 때 찍어 둔 스냅샷에서 찾는다. */
+  if (feedback.kind === "missing") {
+    const names = feedback.courseIds.map((courseId) => {
+      const course = courses[courseId];
+      return course ? `${course.name} ${course.classNumber}분반` : courseId;
+    });
+    return (
+      <Notice>
+        <p className="font-medium">지금은 개설 목록에 없는 강좌가 바구니에 있습니다</p>
+        <p className="mt-1.5 text-xs">{names.join(", ")}</p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => onRemoveMissing(feedback.courseIds)}
+          className="mt-2 h-auto border-orange-300 bg-transparent px-3 py-1 text-xs hover:bg-transparent hover:text-current focus-visible:border-orange-300 dark:border-orange-800 dark:focus-visible:border-orange-800 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
+        >
+          바구니에서 빼기
+        </Button>
+      </Notice>
+    );
+  }
+
+  if (feedback.kind === "tooLarge") {
+    return (
+      <Notice>
+        <p className="font-medium">한 번에 조합할 수 있는 양을 넘었습니다</p>
+        <p className="mt-1.5 text-xs">{feedback.message}</p>
+      </Notice>
+    );
+  }
+
   if (feedback.kind === "unschedulable") {
     return (
       <Notice>
         강의시간 정보가 불완전한 강좌가 있어 자동 조합을 할 수 없습니다:{" "}
         {feedback.courses.map((course) => `${course.name} ${course.classNumber}분반`).join(", ")}
+      </Notice>
+    );
+  }
+
+  /** 탐색 상한에 걸려 하나도 찾지 못한 경우. 시간표가 없다고 단정할 수 없으므로 제약을 빼라고 하지 않는다. */
+  if (feedback.kind === "truncated") {
+    return (
+      <Notice>
+        <p className="font-medium">경우의 수가 너무 많아 시간표를 찾다가 멈췄습니다</p>
+        <p className="mt-1.5 text-xs">
+          가능한 시간표가 있을 수 있습니다. 바구니나 분반을 줄여서 다시 조합해주세요.
+        </p>
       </Notice>
     );
   }
@@ -129,13 +184,16 @@ function FeedbackNotice({
 }
 
 export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterKey | null }) {
-  const { baskets, constraints, courses, timetables, canPersist, saveTimetable } = useBasket();
+  const { baskets, constraints, courses, timetables, canPersist, saveTimetable, refreshCourses } =
+    useBasket();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [index, setIndex] = useState(0);
   const [boardCourseIds, setBoardCourseIds] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [savedName, setSavedName] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const { removeCourse } = useBasket();
 
   const basketCourses = baskets.flatMap((basket) =>
     basket.courseIds
@@ -203,7 +261,36 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
     setBoardCourseIds((current) => current.filter((placed) => placed !== courseId));
   };
 
+  /** 백엔드 카탈로그에서 사라진 강좌를 담겨 있는 바구니에서 모두 뺀다. */
+  const removeMissing = (courseIds: string[]) => {
+    for (const basket of baskets) {
+      for (const courseId of basket.courseIds) {
+        if (courseIds.includes(courseId)) removeCourse(basket.id, courseId);
+      }
+    }
+  };
+
+  /** 백엔드 상한을 넘는 요청은 보내 봐야 400으로 돌아온다. 무엇을 줄여야 하는지 미리 알려준다. */
+  const limitMessage = (): string | null => {
+    if (baskets.length > generateLimits.baskets) {
+      return `바구니는 ${generateLimits.baskets}개까지 조합할 수 있습니다. 지금 ${baskets.length}개이므로 ${baskets.length - generateLimits.baskets}개를 빼주세요.`;
+    }
+    const crowded = baskets.find(
+      (basket) => basket.courseIds.length > generateLimits.sectionsPerBasket,
+    );
+    if (crowded) {
+      return `바구니 하나에는 분반을 ${generateLimits.sectionsPerBasket}개까지 담을 수 있습니다. ‘${crowded.label}’ 바구니에 ${crowded.courseIds.length}개가 있습니다.`;
+    }
+    return null;
+  };
+
   const generate = () => {
+    const overLimit = limitMessage();
+    if (overLimit !== null) {
+      setOutcome({ signature, result: null, feedback: { kind: "tooLarge", message: overLimit } });
+      return;
+    }
+
     /** 백엔드가 400으로 거절할 강좌는 담는 시점에 이미 알 수 있다. 부르지 않고 먼저 막는다. */
     const unschedulable = unschedulableCourses(basketCourses);
     if (unschedulable.length > 0) {
@@ -218,15 +305,32 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
     setOutcome(null);
 
     startTransition(async () => {
-      const generated = await generateTimetables({
-        baskets: baskets.map((basket) => ({
-          label: basket.label,
-          required: basket.required,
-          courseIds: basket.courseIds,
-        })),
-        constraints,
-        limit: candidateLimit,
-      });
+      /**
+       * 서버 액션 호출 자체가 실패하면(배포로 액션 ID가 바뀌었거나 네트워크가 끊긴 경우) 예외가 난다.
+       * 잡지 않으면 에러 화면으로 넘어가 저장본이 손상된 것처럼 보이므로, 여기서 안내로 바꾼다.
+       */
+      let generated: GenerateOutcome;
+      try {
+        generated = await generateTimetables({
+          baskets: baskets.map((basket) => ({
+            label: basket.label,
+            required: basket.required,
+            courseIds: basket.courseIds,
+          })),
+          constraints,
+          limit: candidateLimit,
+        });
+      } catch {
+        setOutcome({
+          signature,
+          result: null,
+          feedback: {
+            kind: "unavailable",
+            message: "새 버전이 배포되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 조합해주세요.",
+          },
+        });
+        return;
+      }
 
       if (!generated.ok) {
         setOutcome({
@@ -240,16 +344,24 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
                     .map(({ id }) => courses[id])
                     .filter((course): course is Course => Boolean(course)),
                 }
-              : { kind: generated.kind, message: generated.message },
+              : generated.kind === "missing"
+                ? { kind: "missing", courseIds: generated.courseIds }
+                : { kind: generated.kind, message: generated.message },
         });
         return;
       }
 
       if (generated.result.count === 0) {
-        setOutcome({ signature, result: null, feedback: { kind: "empty" } });
+        setOutcome({
+          signature,
+          result: null,
+          feedback: { kind: generated.result.truncated ? "truncated" : "empty" },
+        });
         return;
       }
 
+      /** 보드, 확정, 내보내기는 스냅샷을 쓴다. 조합 결과와 어긋나지 않도록 최신 강좌로 바꿔 둔다. */
+      refreshCourses(generated.result.timetables.flatMap((timetable) => timetable.courses));
       setOutcome({ signature, result: generated.result, feedback: null });
       showCandidate(0, generated.result);
     });
@@ -278,7 +390,12 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
     if (blockedReason !== null) return;
     const trimmed = name.trim();
     const timetableName = trimmed.length > 0 ? trimmed : defaultName();
-    saveTimetable(timetableName, boardCourses);
+    if (!saveTimetable(timetableName, boardCourses)) {
+      setSavedName(null);
+      setSaveFailed(true);
+      return;
+    }
+    setSaveFailed(false);
     setName("");
     setSavedName(timetableName);
   };
@@ -292,14 +409,16 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
 
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={generate}
             disabled={!ready || pending}
-            className="bg-foreground text-background enabled:hover:bg-foreground/85 rounded-md px-4 py-2 text-sm font-medium disabled:bg-gray-200 disabled:text-gray-500 dark:disabled:bg-gray-800 dark:disabled:text-gray-400"
+            className="h-auto has-[>svg]:px-4 hover:bg-foreground/85 disabled:bg-gray-200 disabled:text-gray-500 disabled:opacity-100 dark:disabled:bg-gray-800 dark:disabled:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
           >
+            {/* 버튼 문구가 이미 진행 중임을 알리므로 회전 아이콘은 보조 기술에 다시 읽히지 않게 한다. */}
+            {pending ? <Spinner aria-hidden="true" /> : null}
             {pending ? "조합하는 중..." : "자동 조합"}
-          </button>
+          </Button>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             {basketCourses.length === 0
               ? "강좌 찾기에서 듣고 싶은 강좌를 바구니에 담아주세요."
@@ -311,7 +430,14 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
           <Notice>조건이 바뀌었습니다. 보드는 그대로 두었으니 필요하면 다시 조합해주세요.</Notice>
         ) : null}
 
-        {feedback ? <FeedbackNotice feedback={feedback} constraints={constraints} /> : null}
+        {feedback ? (
+          <FeedbackNotice
+            feedback={feedback}
+            constraints={constraints}
+            courses={courses}
+            onRemoveMissing={removeMissing}
+          />
+        ) : null}
 
         {result ? (
           <>
@@ -338,26 +464,32 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
 
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <Input
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={defaultName()}
               aria-label="시간표 이름"
-              className="bg-background w-48 rounded-md border border-gray-200 px-2.5 py-1.5 text-sm dark:border-gray-700"
+              className="h-auto w-48 bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-current/50 selection:bg-[color:revert] selection:text-[color:revert] focus-visible:border-input focus-visible:ring-0 focus-visible:[outline-style:auto]"
             />
-            <button
+            <Button
               type="button"
               onClick={confirm}
               disabled={blockedReason !== null}
-              className="bg-foreground text-background enabled:hover:bg-foreground/85 rounded-md px-4 py-2 text-sm font-medium disabled:bg-gray-200 disabled:text-gray-500 dark:disabled:bg-gray-800 dark:disabled:text-gray-400"
+              className="h-auto hover:bg-foreground/85 disabled:bg-gray-200 disabled:text-gray-500 disabled:opacity-100 dark:disabled:bg-gray-800 dark:disabled:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]"
             >
               이 시간표로 확정
-            </button>
+            </Button>
           </div>
 
           {blockedReason !== null ? (
             <p className="text-xs text-gray-500 dark:text-gray-400">{blockedReason}</p>
+          ) : null}
+
+          {saveFailed ? (
+            <p role="alert" className="text-xs text-orange-800 dark:text-orange-200">
+              시간표를 저장하지 못했습니다. 페이지를 새로고침한 뒤 다시 확정해주세요.
+            </p>
           ) : null}
 
           {savedName !== null ? (
