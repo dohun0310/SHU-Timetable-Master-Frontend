@@ -15,6 +15,7 @@ import type {
   TimetableShelf,
   Workspace,
 } from "@/lib/contracts/timetable-shelf";
+import { assignSubjectColors, type SubjectColors } from "@/lib/timetable/subject-colors";
 import {
   emptyConstraints,
   type Basket,
@@ -28,6 +29,8 @@ interface BasketSnapshot {
   baskets: Basket[];
   constraints: Constraints;
   courses: Record<string, Course>;
+  /** 바구니에 담긴 과목의 색. 후보를 넘기거나 다른 과목을 빼도 바뀌지 않는다. */
+  colors: SubjectColors;
   /** 확정해 둔 시간표들. 바구니와 같은 저장소에 있으므로 같은 스토어가 들고 있는다. */
   timetables: SavedTimetable[];
   /** 지난 학기 저장본을 무엇까지 정리했는지. 왜 비었는지 사용자에게 알려주는 데 쓴다. */
@@ -64,6 +67,7 @@ const emptySnapshot: BasketSnapshot = {
   baskets: [],
   constraints: emptyConstraints,
   courses: {},
+  colors: {},
   timetables: [],
   swept: noSweep,
   canPersist: true,
@@ -71,13 +75,14 @@ const emptySnapshot: BasketSnapshot = {
 
 function workspaceOf(workspace: Workspace | null): Pick<
   BasketSnapshot,
-  "baskets" | "constraints" | "courses"
+  "baskets" | "constraints" | "courses" | "colors"
 > {
-  if (!workspace) return { baskets: [], constraints: emptyConstraints, courses: {} };
+  if (!workspace) return { baskets: [], constraints: emptyConstraints, courses: {}, colors: {} };
   return {
     baskets: workspace.baskets,
     constraints: workspace.constraints,
     courses: workspace.courses,
+    colors: workspace.colors,
   };
 }
 
@@ -127,6 +132,7 @@ class BasketStore {
   addCourse = (course: Course): void => {
     const { baskets, courses } = this.snapshot;
     const merged = { ...courses, [course.id]: course };
+    const colors = assignSubjectColors(Object.values(merged), this.snapshot.colors);
     const sameSubject = baskets.find(
       (basket) => basketCourseCode(basket, courses) === course.courseCode,
     );
@@ -138,7 +144,7 @@ class BasketStore {
         required: true,
         courseIds: [course.id],
       };
-      this.commit({ baskets: [...baskets, basket], courses: merged });
+      this.commit({ baskets: [...baskets, basket], courses: merged, colors });
       return;
     }
 
@@ -165,12 +171,12 @@ class BasketStore {
           : basket,
       )
       .filter((basket) => basket.courseIds.length > 0);
-    this.commit({ baskets, courses: pruneCourses(baskets, this.snapshot.courses) });
+    this.commitBaskets(baskets);
   };
 
   removeBasket = (id: string): void => {
     const baskets = this.snapshot.baskets.filter((basket) => basket.id !== id);
-    this.commit({ baskets, courses: pruneCourses(baskets, this.snapshot.courses) });
+    this.commitBaskets(baskets);
   };
 
   toggleRequired = (id: string): void => {
@@ -192,9 +198,12 @@ class BasketStore {
         course.id in courses && JSON.stringify(courses[course.id]) !== JSON.stringify(course),
     );
     if (changed.length === 0) return;
-    this.commit({
-      courses: { ...courses, ...Object.fromEntries(changed.map((course) => [course.id, course])) },
-    });
+    const refreshed = {
+      ...courses,
+      ...Object.fromEntries(changed.map((course) => [course.id, course])),
+    };
+    const colors = assignSubjectColors(Object.values(refreshed), this.snapshot.colors);
+    this.commit({ courses: refreshed, colors });
   };
 
   /** 항상 최신 스냅샷을 기준으로 계산한다. 연타해도 앞선 변경이 사라지지 않는다. */
@@ -214,6 +223,7 @@ class BasketStore {
       savedAt: new Date().toISOString(),
       semesterKey: this.semesterKey,
       courses,
+      colors: assignSubjectColors(courses, this.snapshot.colors),
     });
     this.commit({ timetables: this.shelf.listTimetables() });
     return saved;
@@ -262,6 +272,13 @@ class BasketStore {
     return this.shelf.sweepStaleReport(this.semesterKey);
   }
 
+  /** 바구니에서 빠진 강좌의 스냅샷과 색도 함께 지운다. */
+  private commitBaskets(baskets: Basket[]): void {
+    const courses = pruneCourses(baskets, this.snapshot.courses);
+    const colors = assignSubjectColors(Object.values(courses), this.snapshot.colors);
+    this.commit({ baskets, courses, colors });
+  }
+
   /** 저장하지 못했으면 canPersist를 내려 화면이 저장되지 않는다고 알리게 한다. */
   private commit(change: Partial<BasketSnapshot>): void {
     this.snapshot = { ...this.snapshot, ...change };
@@ -275,12 +292,13 @@ class BasketStore {
   /** 학기를 모르는 채 저장하면 나중에 만료를 판정할 수 없다. 저장했는지를 돌려준다. */
   private persist(): boolean {
     if (this.semesterKey === null) return false;
-    const { baskets, constraints, courses } = this.snapshot;
+    const { baskets, constraints, courses, colors } = this.snapshot;
     return this.shelf.saveWorkspace({
       semesterKey: this.semesterKey,
       baskets,
       constraints,
       courses,
+      colors,
     });
   }
 

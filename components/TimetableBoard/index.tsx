@@ -3,18 +3,21 @@
 import { Button } from "@dohun0310/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@dohun0310/components/tooltip";
 import { cn } from "cn";
+import type { CSSProperties } from "react";
 
 import UnscheduledList from "@/components/UnscheduledList";
-import { cellItems } from "@/lib/timetable/cells";
+import { cellItems, type CellItem } from "@/lib/timetable/cells";
 import { totalCredits } from "@/lib/timetable/credits";
 import { blocksAt, buildGrid, isBlockStart, type GridBlock } from "@/lib/timetable/grid";
+import { subjectColor, type SubjectColors } from "@/lib/timetable/subject-colors";
 import { weekdayLabels, type Course } from "@/lib/timetable/types";
 
 const cellClass = "border border-gray-100 dark:border-gray-800";
 
 /**
- * 한 교시 칸에 놓이는 블록 하나. 시작 교시가 아닌 칸에서는 강좌명을 반복하지 않고
- * 이어짐 표시만 남긴다.
+ * 한 교시 칸에 놓이는 블록 하나. 시작 교시가 아닌 칸에서는 강좌명을 반복하지 않는다.
+ * 화면에서는 칸의 색으로 이어짐을 알 수 있다. 배경색이 사라지는 인쇄와 고대비 모드에서만
+ * 화살표를 보이고, 보조 기술에는 글자로 알린다.
  */
 function Block({
   block,
@@ -35,7 +38,7 @@ function Block({
         "flex min-w-0 flex-1 flex-col justify-start border px-1 py-0.5 text-2xs leading-tight",
         conflicted
           ? "border-red-400 bg-red-50 text-red-900 dark:border-red-700 dark:bg-red-900 dark:text-red-100"
-          : "bg-foreground/10 border-transparent",
+          : "border-transparent",
       )}
     >
       {isBlockStart(block, period) ? (
@@ -62,23 +65,39 @@ function Block({
           </span>
           {locations.length > 0 ? (
             <span
-              className={cn(
-                "truncate",
-                conflicted ? "" : "text-gray-500 dark:text-gray-400",
-              )}
+              className={cn("truncate", conflicted ? "" : "opacity-80")}
             >
               {locations.join(", ")}
             </span>
           ) : null}
         </>
       ) : (
-        <span className={cn(conflicted ? "" : "text-gray-500 dark:text-gray-400")}>
-          <span aria-hidden="true">↳</span>
+        <>
+          <span aria-hidden="true" className="hidden print:inline forced-colors:inline">
+            ↳
+          </span>
           <span className="sr-only">{course.name} 이어짐</span>
-        </span>
+        </>
       )}
     </div>
   );
+}
+
+/**
+ * 칸 전체를 과목 색으로 칠한다. 겹친 칸은 블록마다 빨간색으로 표시하므로 칠하지 않는다.
+ * 겹치지 않은 칸에는 한 과목만 놓이므로 첫 항목의 색을 쓴다.
+ */
+function cellColor(items: CellItem[], colors: SubjectColors): CSSProperties | undefined {
+  const [first] = items;
+  if (!first || first.block.conflicted) return undefined;
+
+  const color = subjectColor(first.block.course, colors);
+  return {
+    "--subject-background": color.background,
+    "--subject-text": color.text,
+    "--subject-dark-background": color.darkBackground,
+    "--subject-dark-text": color.darkText,
+  } as CSSProperties;
 }
 
 /**
@@ -87,9 +106,11 @@ function Block({
  */
 export default function TimetableBoard({
   courses,
+  colors,
   onRemove,
 }: {
   courses: Course[];
+  colors: SubjectColors;
   onRemove?: (courseId: string) => void;
 }) {
   const grid = buildGrid(courses);
@@ -132,8 +153,19 @@ export default function TimetableBoard({
                 </th>
                 {grid.days.map((day) => {
                   const items = cellItems(blocksAt(grid, day, period));
+                  const color = cellColor(items, colors);
                   return (
-                    <td key={day} className={cn(cellClass, "bg-background h-10 p-0.5 align-top")}>
+                    <td
+                      key={day}
+                      style={color}
+                      className={cn(
+                        cellClass,
+                        "h-10 p-0.5 align-top",
+                        color
+                          ? "bg-(--subject-background) text-(--subject-text) dark:bg-(--subject-dark-background) dark:text-(--subject-dark-text)"
+                          : "bg-background",
+                      )}
+                    >
                       {items.length > 0 ? (
                         <div className="flex h-full gap-0.5">
                           {items.map((item) => (

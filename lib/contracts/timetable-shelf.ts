@@ -1,3 +1,4 @@
+import type { SubjectColors } from "../timetable/subject-colors";
 import type { Basket, Constraints, Course, SemesterKey } from "../timetable/types";
 
 export interface Workspace {
@@ -6,6 +7,7 @@ export interface Workspace {
   constraints: Constraints;
   /** 바구니에 담긴 강좌의 스냅샷. id로 찾는다. */
   courses: Record<string, Course>;
+  colors: SubjectColors;
 }
 
 export interface SavedTimetable {
@@ -14,6 +16,8 @@ export interface SavedTimetable {
   savedAt: string;
   semesterKey: SemesterKey;
   courses: Course[];
+  /** 과목 색을 넣기 전에 저장한 시간표에는 없다. */
+  colors?: SubjectColors;
 }
 
 /** 정리에서 무엇이 지워졌는지. 지웠는지 여부만으로는 안내 문구를 고를 수 없다. */

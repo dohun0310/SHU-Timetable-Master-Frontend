@@ -1,4 +1,5 @@
 import type { SavedTimetable, Workspace } from "../contracts/timetable-shelf";
+import { assignSubjectColors, type SubjectColors } from "../timetable/subject-colors";
 import {
   emptyConstraints,
   weekdays,
@@ -18,7 +19,7 @@ const parseStatuses: readonly ParseStatus[] = [
 /**
  * localStorage는 사용자가 직접 고칠 수 있고 예전 버전이 남길 수도 있다.
  * JSON으로 파싱된다는 것만으로는 화면이 기대하는 모양임을 보장하지 못하므로 원소 단위까지 확인한다.
- * 어긋나는 저장본은 부분 복구하지 않고 통째로 버린다.
+ * 어긋나는 저장본은 부분 복구하지 않고 통째로 버린다. 다시 채울 수 있는 조합 조건과 색만 예외다.
  */
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -107,12 +108,19 @@ function isConstraints(value: unknown): value is Constraints {
   );
 }
 
+function isSubjectColors(value: unknown): value is SubjectColors {
+  return (
+    isRecord(value) &&
+    Object.values(value).every((color) => Number.isInteger(color) && Number(color) >= 0)
+  );
+}
+
 /** 바구니가 가리키는 모든 courseId가 courses에 실제로 존재해야 한다. 유령 바구니는 통째로 버린다. */
 function hasConsistentReferences(baskets: Basket[], courses: Record<string, Course>): boolean {
   return baskets.every((basket) => basket.courseIds.every((courseId) => courseId in courses));
 }
 
-/** 모양이 어긋나면 null. 조합 조건만 어긋나면 빈 조건으로 대체하고 바구니는 살린다. */
+/** 모양이 어긋나면 null. 조합 조건이나 색만 어긋나면 새로 채우고 바구니는 살린다. */
 export function parseWorkspace(value: unknown): Workspace | null {
   if (!isRecord(value)) return null;
   if (typeof value.semesterKey !== "string") return null;
@@ -120,10 +128,16 @@ export function parseWorkspace(value: unknown): Workspace | null {
   if (!isCourseMap(value.courses)) return null;
   if (!hasConsistentReferences(value.baskets, value.courses)) return null;
 
+  const { baskets, courses } = value;
+
   return {
     semesterKey: value.semesterKey,
-    baskets: value.baskets,
-    courses: value.courses,
+    baskets,
+    courses,
+    colors: assignSubjectColors(
+      baskets.flatMap((basket) => basket.courseIds.map((courseId) => courses[courseId])),
+      isSubjectColors(value.colors) ? value.colors : {},
+    ),
     constraints: isConstraints(value.constraints)
       ? { ...emptyConstraints, ...value.constraints }
       : emptyConstraints,
@@ -142,8 +156,18 @@ function isSavedTimetable(value: unknown): value is SavedTimetable {
   );
 }
 
-/** 하나라도 어긋나면 목록 전체를 버린다. */
+function hasValidColors({ colors }: SavedTimetable): boolean {
+  return colors === undefined || isSubjectColors(colors);
+}
+
+/**
+ * 하나라도 어긋나면 목록 전체를 버린다. 색은 다시 배정할 수 있으므로 색만 어긋나면 색만 지운다.
+ * 고칠 것이 없으면 받은 배열을 그대로 돌려준다. 참조가 달라지면 저장소에 다시 쓴다.
+ */
 export function parseSavedTimetables(value: unknown): SavedTimetable[] {
   if (!Array.isArray(value) || !value.every(isSavedTimetable)) return [];
-  return value;
+  if (value.every(hasValidColors)) return value;
+  return value.map((timetable) =>
+    hasValidColors(timetable) ? timetable : { ...timetable, colors: undefined },
+  );
 }
