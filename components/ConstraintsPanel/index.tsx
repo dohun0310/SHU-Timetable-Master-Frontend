@@ -7,6 +7,7 @@ import { Label } from "@dohun0310/components/label";
 import { Toggle } from "@dohun0310/components/toggle";
 
 import { useBasket } from "@/components/BasketProvider";
+import TimeField from "@/components/TimeField";
 import { weekdayLabels, weekdays, type Weekday } from "@/lib/timetable/types";
 
 const fieldClass =
@@ -71,34 +72,22 @@ export default function ConstraintsPanel() {
       </fieldset>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <div>
-          <Label className={labelClass} htmlFor="constraint-avoid-before">
-            이 시각 이전 회피
-          </Label>
-          <Input
-            id="constraint-avoid-before"
-            type="time"
-            value={constraints.avoidBefore ?? ""}
-            onChange={(event) =>
-              setConstraints((previous) => ({ ...previous, avoidBefore: toTime(event.target.value) }))
-            }
-            className={fieldClass}
-          />
-        </div>
-        <div>
-          <Label className={labelClass} htmlFor="constraint-avoid-after">
-            이 시각 이후 회피
-          </Label>
-          <Input
-            id="constraint-avoid-after"
-            type="time"
-            value={constraints.avoidAfter ?? ""}
-            onChange={(event) =>
-              setConstraints((previous) => ({ ...previous, avoidAfter: toTime(event.target.value) }))
-            }
-            className={fieldClass}
-          />
-        </div>
+        <TimeField
+          id="constraint-avoid-before"
+          label="이 시각 이전 회피"
+          value={constraints.avoidBefore ?? ""}
+          onValueChange={(value) =>
+            setConstraints((previous) => ({ ...previous, avoidBefore: toTime(value) }))
+          }
+        />
+        <TimeField
+          id="constraint-avoid-after"
+          label="이 시각 이후 회피"
+          value={constraints.avoidAfter ?? ""}
+          onValueChange={(value) =>
+            setConstraints((previous) => ({ ...previous, avoidAfter: toTime(value) }))
+          }
+        />
         <div>
           <Label className={labelClass} htmlFor="constraint-min-credits">
             최소 학점

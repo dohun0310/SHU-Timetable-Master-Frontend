@@ -9,6 +9,7 @@ import { Toggle } from "@dohun0310/components/toggle";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import TimeField from "@/components/TimeField";
 import type { CatalogFilter, CatalogFilters } from "@/lib/contracts/course-catalog";
 import { weekdayLabels, weekdays, type CourseCategory } from "@/lib/timetable/types";
 
@@ -333,30 +334,18 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <div>
-              <Label className={labelClass()} htmlFor="filter-start-after">
-                시작 시각 이후
-              </Label>
-              <Input
-                id="filter-start-after"
-                name="startAfter"
-                type="time"
-                defaultValue={searchParams.get("startAfter") ?? ""}
-                className={fieldClass()}
-              />
-            </div>
-            <div>
-              <Label className={labelClass()} htmlFor="filter-end-before">
-                종료 시각 이전
-              </Label>
-              <Input
-                id="filter-end-before"
-                name="endBefore"
-                type="time"
-                defaultValue={searchParams.get("endBefore") ?? ""}
-                className={fieldClass()}
-              />
-            </div>
+            <TimeField
+              id="filter-start-after"
+              name="startAfter"
+              label="시작 시각 이후"
+              defaultValue={searchParams.get("startAfter") ?? ""}
+            />
+            <TimeField
+              id="filter-end-before"
+              name="endBefore"
+              label="종료 시각 이전"
+              defaultValue={searchParams.get("endBefore") ?? ""}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
