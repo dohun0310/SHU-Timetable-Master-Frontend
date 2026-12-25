@@ -468,7 +468,11 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
 
         <TimetableBoard courses={boardCourses} colors={colors} onRemove={removeFromBoard} />
 
-        <ExportButtons courses={boardCourses} name={name.trim() || defaultName()} />
+        <ExportButtons
+          courses={boardCourses}
+          name={name.trim() || defaultName()}
+          colors={colors}
+        />
 
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">

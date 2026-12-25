@@ -81,7 +81,7 @@ export default function MyTimetables() {
               <div className="flex flex-col gap-2">
                 <h2 className="text-sm font-semibold">{opened.name}</h2>
                 <TimetableBoard courses={opened.courses} colors={colors} />
-                <ExportButtons courses={opened.courses} name={opened.name} />
+                <ExportButtons courses={opened.courses} name={opened.name} colors={colors} />
               </div>
             ) : (
               <Empty className={emptyClass}>

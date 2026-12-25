@@ -1,6 +1,7 @@
 import { cellItems } from "@/lib/timetable/cells";
 import { totalCredits } from "@/lib/timetable/credits";
 import { blocksAt, buildGrid, isBlockStart } from "@/lib/timetable/grid";
+import { subjectColor, type SubjectColors } from "@/lib/timetable/subject-colors";
 import { weekdayLabels, type Course } from "@/lib/timetable/types";
 
 /**
@@ -12,7 +13,6 @@ const colors = {
   text: "#151515",
   muted: "#6B7280",
   line: "#D1D5DB",
-  block: "#F3F4F6",
   conflict: "#FEE2E2",
   conflictLine: "#DC2626",
 } as const;
@@ -42,7 +42,11 @@ function fitText(context: CanvasRenderingContext2D, text: string, maxWidth: numb
 }
 
 /** 시간표를 캔버스에 그린다. 화면 DOM을 캡처하지 않고 도메인 데이터에서 직접 그린다. */
-export function drawTimetable(courses: Course[], title: string): HTMLCanvasElement {
+export function drawTimetable(
+  courses: Course[],
+  title: string,
+  subjectColors: SubjectColors,
+): HTMLCanvasElement {
   const grid = buildGrid(courses);
   const unscheduledLines = grid.unscheduled.length > 0 ? grid.unscheduled.length + 1 : 0;
   const height =
@@ -96,6 +100,13 @@ export function drawTimetable(courses: Course[], title: string): HTMLCanvasEleme
       /** 화면과 같은 규칙으로 합친다. 한쪽만 합치면 같은 시간표가 서로 다르게 보인다. */
       const items = cellItems(blocksAt(grid, day, period));
 
+      /** 겹치지 않은 칸에는 한 과목만 놓인다. 칸 선이 가려지지 않게 먼저 칠한다. */
+      const [first] = items;
+      if (first && !first.block.conflicted) {
+        context.fillStyle = subjectColor(first.block.course, subjectColors).background;
+        context.fillRect(x, y, dayWidth, rowHeight);
+      }
+
       context.strokeStyle = colors.line;
       context.lineWidth = 1;
       context.strokeRect(x, y, dayWidth, rowHeight);
@@ -106,31 +117,30 @@ export function drawTimetable(courses: Course[], title: string): HTMLCanvasEleme
       items.forEach(({ block, locations }, order) => {
         const itemX = x + order * itemWidth;
 
-        context.fillStyle = block.conflicted ? colors.conflict : colors.block;
-        context.fillRect(itemX + 1, y + 1, itemWidth - 2, rowHeight - 2);
-
         if (block.conflicted) {
+          context.fillStyle = colors.conflict;
+          context.fillRect(itemX + 1, y + 1, itemWidth - 2, rowHeight - 2);
           context.strokeStyle = colors.conflictLine;
           context.strokeRect(itemX + 1, y + 1, itemWidth - 2, rowHeight - 2);
         }
 
         context.textAlign = "left";
+        context.fillStyle = block.conflicted
+          ? colors.text
+          : subjectColor(block.course, subjectColors).text;
         const inner = itemWidth - 10;
 
+        /** 흑백으로 인쇄하면 색만으로는 겹침도 이어짐도 알 수 없다. 글자로도 남긴다. */
         if (isBlockStart(block, period)) {
-          /** 흑백으로 인쇄하면 색만으로는 겹침을 알 수 없다. 글자로도 남긴다. */
           const name = block.conflicted ? `⚠ ${block.course.name}` : block.course.name;
-          context.fillStyle = colors.text;
           context.font = font(12, "bold");
           context.fillText(fitText(context, name, inner), itemX + 5, y + 15);
 
           if (locations.length > 0) {
-            context.fillStyle = colors.muted;
             context.font = font(11);
             context.fillText(fitText(context, locations.join(", "), inner), itemX + 5, y + 31);
           }
         } else {
-          context.fillStyle = colors.muted;
           context.font = font(11);
           context.fillText("↳", itemX + 5, y + rowHeight / 2);
         }

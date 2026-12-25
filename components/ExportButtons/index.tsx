@@ -4,18 +4,27 @@ import { Button } from "@dohun0310/components/button";
 import { useState } from "react";
 
 import { exportTimetablePdf, exportTimetablePng } from "@/lib/export";
+import type { SubjectColors } from "@/lib/timetable/subject-colors";
 import type { Course } from "@/lib/timetable/types";
 
 /** 보드에 강좌가 없으면 내보낼 것이 없다. */
-export default function ExportButtons({ courses, name }: { courses: Course[]; name: string }) {
+export default function ExportButtons({
+  courses,
+  name,
+  colors,
+}: {
+  courses: Course[];
+  name: string;
+  colors: SubjectColors;
+}) {
   const [failed, setFailed] = useState(false);
   const disabled = courses.length === 0;
 
   const run = async (kind: "png" | "pdf") => {
     setFailed(false);
     try {
-      if (kind === "png") await exportTimetablePng(courses, name);
-      else exportTimetablePdf(courses, name);
+      if (kind === "png") await exportTimetablePng(courses, name, colors);
+      else exportTimetablePdf(courses, name, colors);
     } catch {
       setFailed(true);
     }
