@@ -1,3 +1,4 @@
+import type { SubjectColors } from "@/lib/timetable/subject-colors";
 import type { Course } from "@/lib/timetable/types";
 
 import { drawTimetable } from "./draw-timetable";
@@ -19,14 +20,22 @@ function download(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-export async function exportTimetablePng(courses: Course[], name: string): Promise<void> {
-  const canvas = drawTimetable(courses, name);
+export async function exportTimetablePng(
+  courses: Course[],
+  name: string,
+  subjectColors: SubjectColors,
+): Promise<void> {
+  const canvas = drawTimetable(courses, name, subjectColors);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("이미지를 만들지 못했습니다.");
   download(blob, fileName(name, "png"));
 }
 
-export function exportTimetablePdf(courses: Course[], name: string): void {
-  const canvas = drawTimetable(courses, name);
+export function exportTimetablePdf(
+  courses: Course[],
+  name: string,
+  subjectColors: SubjectColors,
+): void {
+  const canvas = drawTimetable(courses, name, subjectColors);
   download(canvasToPdf(canvas), fileName(name, "pdf"));
 }
