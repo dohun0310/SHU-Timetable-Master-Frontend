@@ -4,6 +4,8 @@ import { Label } from "@dohun0310/components/label";
 import { TimePicker } from "@dohun0310/components/time-picker";
 import type { ComponentProps } from "react";
 
+import { labelClass } from "@/lib/field-styles";
+
 type TimeFieldProps = Pick<
   ComponentProps<typeof TimePicker>,
   "name" | "value" | "defaultValue" | "onValueChange"
@@ -18,11 +20,7 @@ export default function TimeField({ id, label, ...props }: TimeFieldProps) {
 
   return (
     <div>
-      <Label
-        id={labelId}
-        htmlFor={id}
-        className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400"
-      >
+      <Label id={labelId} htmlFor={id} className={labelClass}>
         {label}
       </Label>
       <TimePicker

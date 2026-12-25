@@ -2,15 +2,24 @@
 
 import { Button } from "@dohun0310/components/button";
 import { Card } from "@dohun0310/components/card";
+import { FieldLegend, FieldSet } from "@dohun0310/components/field";
 import { Input } from "@dohun0310/components/input";
 import { Label } from "@dohun0310/components/label";
-import { NativeSelect } from "@dohun0310/components/native-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@dohun0310/components/select";
 import { Toggle } from "@dohun0310/components/toggle";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import ComboboxField from "@/components/ComboboxField";
 import TimeField from "@/components/TimeField";
 import type { CatalogFilter, CatalogFilters } from "@/lib/contracts/course-catalog";
+import { chipClass, fieldClass, labelClass, legendClass } from "@/lib/field-styles";
 import { weekdayLabels, weekdays, type CourseCategory } from "@/lib/timetable/types";
 
 /**
@@ -21,13 +30,12 @@ import { weekdayLabels, weekdays, type CourseCategory } from "@/lib/timetable/ty
 const categoryOptions: Array<{
   id: CourseCategory;
   label: string;
-  areaLabel?: string;
-  areaParam?: "area" | "department";
+  area?: { label: string; param: "area" | "department" };
 }> = [
   { id: "BASIC_LIBERAL_ARTS", label: "기초교양" },
-  { id: "CORE_LIBERAL_ARTS", label: "핵심교양", areaLabel: "영역", areaParam: "area" },
-  { id: "MICRO_DEGREE", label: "마이크로디그리", areaLabel: "과정", areaParam: "area" },
-  { id: "MAJOR", label: "학과/전공", areaLabel: "학과", areaParam: "department" },
+  { id: "CORE_LIBERAL_ARTS", label: "핵심교양", area: { label: "영역", param: "area" } },
+  { id: "MICRO_DEGREE", label: "마이크로디그리", area: { label: "과정", param: "area" } },
+  { id: "MAJOR", label: "학과/전공", area: { label: "학과", param: "department" } },
   { id: "TEACHING", label: "교직" },
 ];
 
@@ -36,51 +44,11 @@ const sortOptions: Array<{ value: string; label: string }> = [
   { value: "credits", label: "학점순" },
 ];
 
-/**
- * 전공(100여 개)·교수(400여 개)는 `<select>`로 늘어놓으면 찾기가 어려워
- * 입력하면서 좁혀지는 `<datalist>` 자동완성으로 다룬다. 표시는 label, 전송은 id.
- */
-function useLabelIndex(options: CatalogFilter[]) {
-  return useMemo(() => {
-    const idToLabel = new Map(options.map((option) => [option.id, option.label]));
-    const labelToId = new Map(options.map((option) => [option.label.toLowerCase(), option.id]));
-    return { idToLabel, labelToId };
-  }, [options]);
-}
-
-function fieldClass(): string {
-  return "h-auto appearance-none bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-gray-400 selection:bg-[color:revert] selection:text-[color:revert] focus:border-gray-500 focus-visible:border-gray-500 focus-visible:ring-0";
-}
-
-/** 앱의 선택 상자는 화살표 없이 칸 너비를 채운다. */
-function selectClass(): string {
-  return `${fieldClass()} [&+svg]:hidden`;
-}
-
-const selectWrapperClass =
-  "[&>[data-slot=native-select-wrapper]]:static [&>[data-slot=native-select-wrapper]]:w-full";
-
-/** 칩은 hover 때 색이 바뀌지 않고, 누르면 전경색으로 채워진다. */
-function chipClass(pressed: boolean): string {
-  const base =
-    "h-auto min-w-0 text-xs font-normal whitespace-normal transition-none hover:bg-transparent focus-visible:border-input focus-visible:ring-2 focus-visible:ring-gray-500";
-  return pressed
-    ? base
-    : `${base} text-gray-700 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300`;
-}
-
-function labelClass(): string {
-  return "mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400";
-}
-
 export default function SearchFilters({ filters }: { filters: CatalogFilters }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const [unknownFields, setUnknownFields] = useState<string[]>([]);
-
-  const majorIndex = useLabelIndex(filters.majors);
-  const professorIndex = useLabelIndex(filters.professors);
 
   const listOf = (key: string): string[] =>
     searchParams
@@ -90,7 +58,11 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       .filter(Boolean);
 
   const selectedDays = listOf("day");
+  const urlSort = searchParams.get("sort");
+  const selectedSort = sortOptions.find((option) => option.value === urlSort)?.value ?? "name";
   const selectedRemote = searchParams.get("remote") === "true";
+  // 전공을 고르는 칸은 없지만 예전에 공유한 전공 링크는 계속 적용하고, 화면에서 풀 수 있게 칩으로 보여준다.
+  const urlMajor = searchParams.get("major") ?? "";
   const selectedDepartment = searchParams.get("department") ?? "";
   // 학과만 고른 URL은 학과/전공을 고른 상태로 보여준다. 이수구분이 여럿인 예전 URL은 처음 하나만 남긴다.
   const urlCategory = listOf("category")[0] ?? (selectedDepartment ? "MAJOR" : undefined);
@@ -104,22 +76,17 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
    * 바뀌면 그 URL을 다시 정답으로 삼는다.
    */
   const urlKey = searchParams.toString();
-  const [chips, setChips] = useState({
+  const fromUrl = {
     urlKey,
     categories: selectedCategories,
     days: selectedDays,
     remote: selectedRemote,
     area: selectedArea,
-  });
-  if (chips.urlKey !== urlKey) {
-    setChips({
-      urlKey,
-      categories: selectedCategories,
-      days: selectedDays,
-      remote: selectedRemote,
-      area: selectedArea,
-    });
-  }
+    professor: searchParams.get("professor") ?? "",
+    major: urlMajor,
+  };
+  const [chips, setChips] = useState(fromUrl);
+  if (chips.urlKey !== urlKey) setChips(fromUrl);
 
   const setChip = (key: "days", value: string, pressed: boolean) => {
     setChips((previous) => ({
@@ -137,6 +104,13 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
   const beforeTouch = useRef<{ categories: string[]; area: string } | null>(null);
   const touchCancelled = useRef(false);
 
+  /** 목록에 없는 글자를 입력한 칸. 검색할 때 그 조건이 빠졌다고 알리려고 이름과 라벨을 모아 둔다. */
+  const unmatchedFields = useRef(new Map<string, string>());
+  const trackUnmatched = (name: string, fieldLabel: string, unmatched: boolean) => {
+    if (unmatched) unmatchedFields.current.set(name, fieldLabel);
+    else unmatchedFields.current.delete(name);
+  };
+
   /** 분야는 이수구분 하나 안에서만 고를 수 있으므로 이수구분은 하나만 고른다. 바꾸면 분야는 비운다. */
   const setCategory = (category: string, pressed: boolean) => {
     const saved = beforeTouch.current;
@@ -146,6 +120,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       setChips((previous) => ({ ...previous, ...saved }));
       return;
     }
+    // 분야 칸이 바뀌거나 사라지므로 그 칸에 입력하다 만 글자도 안내하지 않는다.
+    unmatchedFields.current.delete("area");
+    unmatchedFields.current.delete("department");
     setChips((previous) => ({ ...previous, categories: pressed ? [category] : [], area: "" }));
   };
 
@@ -156,26 +133,19 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
   const orderedCategories = categoryOptions
     .map((category) => category.id)
     .filter((id) => chips.categories.includes(id));
-  const areaCategory =
-    orderedCategories.length === 1
-      ? categoryOptions.find((category) => category.id === orderedCategories[0] && category.areaLabel)
-      : undefined;
-  const areaOptions: CatalogFilter[] = !areaCategory
-    ? []
-    : areaCategory.areaParam === "department"
+  const category = categoryOptions.find((option) => option.id === orderedCategories[0]);
+  const areaField = category?.area;
+  const areaOptions: CatalogFilter[] =
+    areaField?.param === "department"
       ? filters.departments
-      : filters.areas.filter((area) => area.category === areaCategory.id);
-  // 카탈로그가 바뀌어 URL의 분야가 목록에 없어도 걸려 있는 조건이 화면에 보이고 풀 수 있어야 한다.
-  const missingArea =
-    chips.area && !areaOptions.some((area) => area.id === chips.area) ? chips.area : null;
-  const sendCategory = !(areaCategory?.areaParam === "department" && chips.area);
+      : filters.areas.filter((area) => area.category === category?.id);
+  const sendCategory = !(areaField?.param === "department" && chips.area);
   const orderedDays = weekdays.filter((day) => chips.days.includes(day));
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const params = new URLSearchParams();
-    const unknown: string[] = [];
 
     const put = (key: string, value: FormDataEntryValue | null) => {
       const text = typeof value === "string" ? value.trim() : "";
@@ -185,25 +155,13 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       const list = values.filter((value): value is string => typeof value === "string");
       if (list.length > 0) params.set(key, list.join(","));
     };
-    const putByLabel = (
-      key: string,
-      fieldLabel: string,
-      index: ReturnType<typeof useLabelIndex>,
-    ) => {
-      const raw = form.get(key);
-      const text = typeof raw === "string" ? raw.trim() : "";
-      if (!text) return;
-      const id = index.labelToId.get(text.toLowerCase());
-      if (id) params.set(key, id);
-      else unknown.push(fieldLabel);
-    };
 
     put("q", form.get("q"));
     putAll("category", form.getAll("category"));
     put("area", form.get("area"));
     put("department", form.get("department"));
-    putByLabel("major", "전공", majorIndex);
-    putByLabel("professor", "교수", professorIndex);
+    put("major", form.get("major"));
+    put("professor", form.get("professor"));
     putAll("day", form.getAll("day"));
     put("startAfter", form.get("startAfter"));
     put("endBefore", form.get("endBefore"));
@@ -213,7 +171,12 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     const sort = form.get("sort");
     if (typeof sort === "string" && sort !== "name") params.set("sort", sort);
 
-    setUnknownFields(unknown);
+    setUnknownFields(
+      Array.from(unmatchedFields.current)
+        .filter(([name]) => !params.has(name))
+        .map(([, fieldLabel]) => fieldLabel),
+    );
+    unmatchedFields.current.clear();
     setOpen(false);
     const query = params.toString();
     router.push(query ? `/?${query}` : "/");
@@ -221,7 +184,8 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
 
   const handleReset = () => {
     setUnknownFields([]);
-    setChips({ urlKey: "", categories: [], days: [], remote: false, area: "" });
+    unmatchedFields.current.clear();
+    setChips({ urlKey: "", categories: [], days: [], remote: false, area: "", professor: "", major: "" });
     router.push("/");
   };
 
@@ -262,7 +226,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
-            <Label className={labelClass()} htmlFor="filter-q">
+            <Label className={labelClass} htmlFor="filter-q">
               검색어
             </Label>
             <Input
@@ -271,69 +235,44 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               type="search"
               defaultValue={searchParams.get("q") ?? ""}
               placeholder="강좌명, 과목코드, 교수명"
-              className={fieldClass()}
+              className={fieldClass}
             />
           </div>
 
-          <div className={selectWrapperClass}>
-            <Label className={labelClass()} htmlFor="filter-sort">
+          <div>
+            <Label id="filter-sort-label" className={labelClass} htmlFor="filter-sort">
               정렬
             </Label>
-            <NativeSelect
-              id="filter-sort"
-              name="sort"
-              defaultValue={searchParams.get("sort") ?? "name"}
-              className={selectClass()}
-            >
-              {sortOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </NativeSelect>
+            <Select name="sort" defaultValue={selectedSort}>
+              <SelectTrigger
+                id="filter-sort"
+                aria-labelledby="filter-sort-label filter-sort"
+                className={`${fieldClass} w-full data-[size=default]:h-auto`}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {sortOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
-          <div>
-            <Label className={labelClass()} htmlFor="filter-major">
-              전공 (입력해 검색)
-            </Label>
-            <Input
-              id="filter-major"
-              name="major"
-              list="major-options"
-              defaultValue={majorIndex.idToLabel.get(searchParams.get("major") ?? "") ?? ""}
-              placeholder="예: 소프트웨어융합학과"
-              className={fieldClass()}
-            />
-            <datalist id="major-options">
-              {filters.majors.map((major) => (
-                <option key={major.id} value={major.label} />
-              ))}
-            </datalist>
-          </div>
+          <ComboboxField
+            id="filter-professor"
+            name="professor"
+            label="교수"
+            options={filters.professors}
+            value={chips.professor}
+            onValueChange={(professor) => setChips((previous) => ({ ...previous, professor }))}
+            onUnmatchedChange={(unmatched) => trackUnmatched("professor", "교수", unmatched)}
+            placeholder="전체"
+          />
 
-          <div>
-            <Label className={labelClass()} htmlFor="filter-professor">
-              교수 (입력해 검색)
-            </Label>
-            <Input
-              id="filter-professor"
-              name="professor"
-              list="professor-options"
-              defaultValue={
-                professorIndex.idToLabel.get(searchParams.get("professor") ?? "") ?? ""
-              }
-              placeholder="예: 홍길동"
-              className={fieldClass()}
-            />
-            <datalist id="professor-options">
-              {filters.professors.map((professor) => (
-                <option key={professor.id} value={professor.label} />
-              ))}
-            </datalist>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:col-span-2">
             <TimeField
               id="filter-start-after"
               name="startAfter"
@@ -348,9 +287,9 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:col-span-2">
             <div>
-              <Label className={labelClass()} htmlFor="filter-min-credits">
+              <Label className={labelClass} htmlFor="filter-min-credits">
                 최소 학점
               </Label>
               <Input
@@ -360,11 +299,11 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
                 min={0}
                 max={30}
                 defaultValue={searchParams.get("minCredits") ?? ""}
-                className={fieldClass()}
+                className={fieldClass}
               />
             </div>
             <div>
-              <Label className={labelClass()} htmlFor="filter-max-credits">
+              <Label className={labelClass} htmlFor="filter-max-credits">
                 최대 학점
               </Label>
               <Input
@@ -374,14 +313,14 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
                 min={0}
                 max={30}
                 defaultValue={searchParams.get("maxCredits") ?? ""}
-                className={fieldClass()}
+                className={fieldClass}
               />
             </div>
           </div>
         </div>
 
-        <fieldset className="mt-3">
-          <legend className={labelClass()}>이수구분</legend>
+        <FieldSet className="mt-3 block">
+          <FieldLegend className={legendClass}>이수구분</FieldLegend>
           <div className="flex flex-wrap gap-1.5">
             {categoryOptions.map((category) => {
               const pressed = chips.categories.includes(category.id);
@@ -415,34 +354,44 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
                 <input key={category} type="hidden" name="category" value={category} />
               ))
             : null}
-          {areaCategory && (areaOptions.length > 0 || missingArea) ? (
-            <div className={`${selectWrapperClass} mt-2 sm:max-w-sm`}>
-              <Label className={labelClass()} htmlFor="filter-area">
-                {areaCategory.label} {areaCategory.areaLabel}
-              </Label>
-              <NativeSelect
+          {category && areaField && (areaOptions.length > 0 || chips.area) ? (
+            <div className="mt-2 sm:max-w-sm">
+              <ComboboxField
+                key={category.id}
                 id="filter-area"
-                name={areaCategory.areaParam}
+                name={areaField.param}
+                label={`${category.label} ${areaField.label}`}
+                options={areaOptions}
                 value={chips.area}
-                onChange={(event) =>
-                  setChips((previous) => ({ ...previous, area: event.target.value }))
+                onValueChange={(area) => setChips((previous) => ({ ...previous, area }))}
+                onUnmatchedChange={(unmatched) =>
+                  trackUnmatched(areaField.param, areaField.label, unmatched)
                 }
-                className={selectClass()}
-              >
-                <option value="">전체</option>
-                {missingArea ? <option value={missingArea}>{missingArea} (목록에 없음)</option> : null}
-                {areaOptions.map((area) => (
-                  <option key={area.id} value={area.id}>
-                    {area.label} ({area.count})
-                  </option>
-                ))}
-              </NativeSelect>
+                placeholder="전체"
+              />
             </div>
           ) : null}
-        </fieldset>
+        </FieldSet>
 
-        <fieldset className="mt-3">
-          <legend className={labelClass()}>요일</legend>
+        {urlMajor ? (
+          <FieldSet className="mt-3 block">
+            <FieldLegend className={legendClass}>전공</FieldLegend>
+            <Toggle
+              variant="outline"
+              pressed={chips.major !== ""}
+              onPressedChange={(pressed) =>
+                setChips((previous) => ({ ...previous, major: pressed ? urlMajor : "" }))
+              }
+              className={`${chipClass(chips.major !== "")} gap-1.5 px-2.5 py-1`}
+            >
+              {filters.majors.find((major) => major.id === urlMajor)?.label ?? urlMajor}
+            </Toggle>
+            {chips.major ? <input type="hidden" name="major" value={chips.major} /> : null}
+          </FieldSet>
+        ) : null}
+
+        <FieldSet className="mt-3 block">
+          <FieldLegend className={legendClass}>요일</FieldLegend>
           <div className="flex flex-wrap gap-1.5">
             {weekdays.map((day) => (
               <Toggle
@@ -460,10 +409,10 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           {orderedDays.map((day) => (
             <input key={day} type="hidden" name="day" value={day} />
           ))}
-        </fieldset>
+        </FieldSet>
 
-        <fieldset className="mt-3">
-          <legend className={labelClass()}>수업 방식</legend>
+        <FieldSet className="mt-3 block">
+          <FieldLegend className={legendClass}>수업 방식</FieldLegend>
           <Toggle
             variant="outline"
             pressed={chips.remote}
@@ -474,7 +423,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             원격수업만
           </Toggle>
           {chips.remote ? <input type="hidden" name="remote" value="true" /> : null}
-        </fieldset>
+        </FieldSet>
 
         <div className="mt-4 flex gap-2">
           <Button type="submit" className="h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
