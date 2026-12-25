@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import TimeField from "@/components/TimeField";
 import type { CatalogFilter, CatalogFilters } from "@/lib/contracts/course-catalog";
+import { chipClass, fieldClass, labelClass } from "@/lib/field-styles";
 import { weekdayLabels, weekdays, type CourseCategory } from "@/lib/timetable/types";
 
 /**
@@ -48,30 +49,13 @@ function useLabelIndex(options: CatalogFilter[]) {
   }, [options]);
 }
 
-function fieldClass(): string {
-  return "h-auto appearance-none bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-gray-400 selection:bg-[color:revert] selection:text-[color:revert] focus:border-gray-500 focus-visible:border-gray-500 focus-visible:ring-0";
-}
-
 /** 앱의 선택 상자는 화살표 없이 칸 너비를 채운다. */
 function selectClass(): string {
-  return `${fieldClass()} [&+svg]:hidden`;
+  return `${fieldClass} [&+svg]:hidden`;
 }
 
 const selectWrapperClass =
   "[&>[data-slot=native-select-wrapper]]:static [&>[data-slot=native-select-wrapper]]:w-full";
-
-/** 칩은 hover 때 색이 바뀌지 않고, 누르면 전경색으로 채워진다. */
-function chipClass(pressed: boolean): string {
-  const base =
-    "h-auto min-w-0 text-xs font-normal whitespace-normal transition-none hover:bg-transparent focus-visible:border-input focus-visible:ring-2 focus-visible:ring-gray-500";
-  return pressed
-    ? base
-    : `${base} text-gray-700 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300`;
-}
-
-function labelClass(): string {
-  return "mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400";
-}
 
 export default function SearchFilters({ filters }: { filters: CatalogFilters }) {
   const router = useRouter();
@@ -262,7 +246,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
-            <Label className={labelClass()} htmlFor="filter-q">
+            <Label className={labelClass} htmlFor="filter-q">
               검색어
             </Label>
             <Input
@@ -271,12 +255,12 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               type="search"
               defaultValue={searchParams.get("q") ?? ""}
               placeholder="강좌명, 과목코드, 교수명"
-              className={fieldClass()}
+              className={fieldClass}
             />
           </div>
 
           <div className={selectWrapperClass}>
-            <Label className={labelClass()} htmlFor="filter-sort">
+            <Label className={labelClass} htmlFor="filter-sort">
               정렬
             </Label>
             <NativeSelect
@@ -294,7 +278,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           </div>
 
           <div>
-            <Label className={labelClass()} htmlFor="filter-major">
+            <Label className={labelClass} htmlFor="filter-major">
               전공 (입력해 검색)
             </Label>
             <Input
@@ -303,7 +287,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               list="major-options"
               defaultValue={majorIndex.idToLabel.get(searchParams.get("major") ?? "") ?? ""}
               placeholder="예: 소프트웨어융합학과"
-              className={fieldClass()}
+              className={fieldClass}
             />
             <datalist id="major-options">
               {filters.majors.map((major) => (
@@ -313,7 +297,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           </div>
 
           <div>
-            <Label className={labelClass()} htmlFor="filter-professor">
+            <Label className={labelClass} htmlFor="filter-professor">
               교수 (입력해 검색)
             </Label>
             <Input
@@ -324,7 +308,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
                 professorIndex.idToLabel.get(searchParams.get("professor") ?? "") ?? ""
               }
               placeholder="예: 홍길동"
-              className={fieldClass()}
+              className={fieldClass}
             />
             <datalist id="professor-options">
               {filters.professors.map((professor) => (
@@ -350,7 +334,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label className={labelClass()} htmlFor="filter-min-credits">
+              <Label className={labelClass} htmlFor="filter-min-credits">
                 최소 학점
               </Label>
               <Input
@@ -360,11 +344,11 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
                 min={0}
                 max={30}
                 defaultValue={searchParams.get("minCredits") ?? ""}
-                className={fieldClass()}
+                className={fieldClass}
               />
             </div>
             <div>
-              <Label className={labelClass()} htmlFor="filter-max-credits">
+              <Label className={labelClass} htmlFor="filter-max-credits">
                 최대 학점
               </Label>
               <Input
@@ -374,14 +358,14 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
                 min={0}
                 max={30}
                 defaultValue={searchParams.get("maxCredits") ?? ""}
-                className={fieldClass()}
+                className={fieldClass}
               />
             </div>
           </div>
         </div>
 
         <fieldset className="mt-3">
-          <legend className={labelClass()}>이수구분</legend>
+          <legend className={labelClass}>이수구분</legend>
           <div className="flex flex-wrap gap-1.5">
             {categoryOptions.map((category) => {
               const pressed = chips.categories.includes(category.id);
@@ -417,7 +401,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             : null}
           {areaCategory && (areaOptions.length > 0 || missingArea) ? (
             <div className={`${selectWrapperClass} mt-2 sm:max-w-sm`}>
-              <Label className={labelClass()} htmlFor="filter-area">
+              <Label className={labelClass} htmlFor="filter-area">
                 {areaCategory.label} {areaCategory.areaLabel}
               </Label>
               <NativeSelect
@@ -442,7 +426,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
         </fieldset>
 
         <fieldset className="mt-3">
-          <legend className={labelClass()}>요일</legend>
+          <legend className={labelClass}>요일</legend>
           <div className="flex flex-wrap gap-1.5">
             {weekdays.map((day) => (
               <Toggle
@@ -463,7 +447,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
         </fieldset>
 
         <fieldset className="mt-3">
-          <legend className={labelClass()}>수업 방식</legend>
+          <legend className={labelClass}>수업 방식</legend>
           <Toggle
             variant="outline"
             pressed={chips.remote}

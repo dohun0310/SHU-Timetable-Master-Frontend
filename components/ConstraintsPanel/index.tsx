@@ -8,20 +8,11 @@ import { Toggle } from "@dohun0310/components/toggle";
 
 import { useBasket } from "@/components/BasketProvider";
 import TimeField from "@/components/TimeField";
+import { chipClass, fieldClass, labelClass } from "@/lib/field-styles";
 import { weekdayLabels, weekdays, type Weekday } from "@/lib/timetable/types";
 
-const fieldClass =
-  "h-auto appearance-none bg-background px-2.5 py-1.5 text-sm transition-none placeholder:text-gray-400 selection:bg-[color:revert] selection:text-[color:revert] focus:border-gray-500 focus-visible:border-gray-500 focus-visible:ring-0 aria-invalid:border-input aria-invalid:focus:border-gray-500 aria-invalid:focus-visible:border-gray-500";
-const labelClass = "mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400";
-
-/** 칩은 hover 때 색이 바뀌지 않고, 누르면 전경색으로 채워진다. */
-function chipClass(pressed: boolean): string {
-  const base =
-    "h-auto min-w-0 text-xs font-normal whitespace-normal transition-none hover:bg-transparent focus-visible:border-input focus-visible:ring-2 focus-visible:ring-gray-500";
-  return pressed
-    ? base
-    : `${base} text-gray-700 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300`;
-}
+/** 학점 범위가 잘못되면 아래 안내로 알리므로 입력 칸의 테두리 색은 그대로 둔다. */
+const creditsClass = `${fieldClass} aria-invalid:border-input aria-invalid:focus:border-gray-500 aria-invalid:focus-visible:border-gray-500`;
 
 /** 공강일은 주말을 뺀 월~금만 고른다. */
 const selectableDays = weekdays.filter((day) => day !== "SATURDAY" && day !== "SUNDAY");
@@ -103,7 +94,7 @@ export default function ConstraintsPanel() {
             onChange={(event) =>
               setConstraints((previous) => ({ ...previous, minCredits: toCredits(event.target.value) }))
             }
-            className={fieldClass}
+            className={creditsClass}
           />
         </div>
         <div>
@@ -121,7 +112,7 @@ export default function ConstraintsPanel() {
             onChange={(event) =>
               setConstraints((previous) => ({ ...previous, maxCredits: toCredits(event.target.value) }))
             }
-            className={fieldClass}
+            className={creditsClass}
           />
         </div>
       </div>
