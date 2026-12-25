@@ -6,6 +6,13 @@ import { FieldLegend, FieldSet } from "@dohun0310/components/field";
 import { Input } from "@dohun0310/components/input";
 import { Label } from "@dohun0310/components/label";
 import { NativeSelect } from "@dohun0310/components/native-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@dohun0310/components/select";
 import { Toggle } from "@dohun0310/components/toggle";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -75,6 +82,8 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       .filter(Boolean);
 
   const selectedDays = listOf("day");
+  const urlSort = searchParams.get("sort");
+  const selectedSort = sortOptions.find((option) => option.value === urlSort)?.value ?? "name";
   const selectedRemote = searchParams.get("remote") === "true";
   const selectedDepartment = searchParams.get("department") ?? "";
   // 학과만 고른 URL은 학과/전공을 고른 상태로 보여준다. 이수구분이 여럿인 예전 URL은 처음 하나만 남긴다.
@@ -260,22 +269,26 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             />
           </div>
 
-          <div className={selectWrapperClass}>
-            <Label className={labelClass} htmlFor="filter-sort">
+          <div>
+            <Label id="filter-sort-label" className={labelClass} htmlFor="filter-sort">
               정렬
             </Label>
-            <NativeSelect
-              id="filter-sort"
-              name="sort"
-              defaultValue={searchParams.get("sort") ?? "name"}
-              className={selectClass()}
-            >
-              {sortOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </NativeSelect>
+            <Select name="sort" defaultValue={selectedSort}>
+              <SelectTrigger
+                id="filter-sort"
+                aria-labelledby="filter-sort-label filter-sort"
+                className={`${fieldClass} w-full data-[size=default]:h-auto`}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {sortOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div>
