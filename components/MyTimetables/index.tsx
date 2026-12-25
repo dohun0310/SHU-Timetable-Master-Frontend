@@ -11,6 +11,7 @@ import ExportButtons from "@/components/ExportButtons";
 import SavedList from "@/components/SavedList";
 import TimetableBoard from "@/components/TimetableBoard";
 import type { SweepReport } from "@/lib/contracts/timetable-shelf";
+import { assignSubjectColors } from "@/lib/timetable/subject-colors";
 
 const emptyClass =
   "flex-none gap-0 border border-gray-200 px-3 py-10 md:px-3 md:py-10 dark:border-gray-700";
@@ -32,6 +33,7 @@ export default function MyTimetables() {
   const emptyLink = useRef<HTMLAnchorElement>(null);
 
   const opened = timetables.find((timetable) => timetable.id === openedId) ?? null;
+  const colors = opened ? assignSubjectColors(opened.courses, opened.colors) : {};
   const sweptNotice = sweptText(swept);
 
   const remove = (id: string) => {
@@ -78,7 +80,7 @@ export default function MyTimetables() {
             {opened ? (
               <div className="flex flex-col gap-2">
                 <h2 className="text-sm font-semibold">{opened.name}</h2>
-                <TimetableBoard courses={opened.courses} />
+                <TimetableBoard courses={opened.courses} colors={colors} />
                 <ExportButtons courses={opened.courses} name={opened.name} />
               </div>
             ) : (

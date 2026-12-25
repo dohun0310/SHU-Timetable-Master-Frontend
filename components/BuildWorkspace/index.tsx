@@ -184,8 +184,16 @@ function FeedbackNotice({
 }
 
 export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterKey | null }) {
-  const { baskets, constraints, courses, timetables, canPersist, saveTimetable, refreshCourses } =
-    useBasket();
+  const {
+    baskets,
+    constraints,
+    courses,
+    colors,
+    timetables,
+    canPersist,
+    saveTimetable,
+    refreshCourses,
+  } = useBasket();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [index, setIndex] = useState(0);
   const [boardCourseIds, setBoardCourseIds] = useState<string[]>([]);
@@ -458,7 +466,7 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
           </>
         ) : null}
 
-        <TimetableBoard courses={boardCourses} onRemove={removeFromBoard} />
+        <TimetableBoard courses={boardCourses} colors={colors} onRemove={removeFromBoard} />
 
         <ExportButtons courses={boardCourses} name={name.trim() || defaultName()} />
 
