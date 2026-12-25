@@ -246,9 +246,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@dohun0310/components@npm:^0.1.1":
-  version: 0.1.1
-  resolution: "@dohun0310/components@npm:0.1.1"
+"@dohun0310/components@npm:^0.2.1":
+  version: 0.2.1
+  resolution: "@dohun0310/components@npm:0.2.1"
   dependencies:
     "@base-ui/react": "npm:^1.10.0"
     "@shadcn/react": "npm:^0.3.1"
@@ -277,7 +277,7 @@ __metadata:
       optional: true
     sonner:
       optional: true
-  checksum: 10c0/03016d7d0160f983d2f4ee46e08c4c9859cec255d2af78f2ca8e4ceac9ead7029da3df163477e81e0b647fc22a5d67ef2cc5ca4c5dcbb7d0be6a45d17b749bf4
+  checksum: 10c0/0864cba6a7728ec2d4d00daf92271bf84bcdb09ca77f069a4c937c5fd3c9738dda30586ae88a2b8642742bfe5357f123845be0e314006200516b3a85ac790eb1
   languageName: node
   linkType: hard
 
@@ -5812,7 +5812,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "shu-timetable-master-frontend@workspace:."
   dependencies:
-    "@dohun0310/components": "npm:^0.1.1"
+    "@dohun0310/components": "npm:^0.2.1"
     "@tailwindcss/postcss": "npm:^4"
     "@types/node": "npm:^26"
     "@types/react": "npm:19.3.3"
