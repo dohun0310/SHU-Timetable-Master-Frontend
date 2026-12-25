@@ -2,6 +2,7 @@
 
 import { Button } from "@dohun0310/components/button";
 import { Card } from "@dohun0310/components/card";
+import { FieldLegend, FieldSet } from "@dohun0310/components/field";
 import { Input } from "@dohun0310/components/input";
 import { Label } from "@dohun0310/components/label";
 import { NativeSelect } from "@dohun0310/components/native-select";
@@ -11,7 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import TimeField from "@/components/TimeField";
 import type { CatalogFilter, CatalogFilters } from "@/lib/contracts/course-catalog";
-import { chipClass, fieldClass, labelClass } from "@/lib/field-styles";
+import { chipClass, fieldClass, labelClass, legendClass } from "@/lib/field-styles";
 import { weekdayLabels, weekdays, type CourseCategory } from "@/lib/timetable/types";
 
 /**
@@ -364,8 +365,8 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           </div>
         </div>
 
-        <fieldset className="mt-3">
-          <legend className={labelClass}>이수구분</legend>
+        <FieldSet className="mt-3 block">
+          <FieldLegend className={legendClass}>이수구분</FieldLegend>
           <div className="flex flex-wrap gap-1.5">
             {categoryOptions.map((category) => {
               const pressed = chips.categories.includes(category.id);
@@ -423,10 +424,10 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
               </NativeSelect>
             </div>
           ) : null}
-        </fieldset>
+        </FieldSet>
 
-        <fieldset className="mt-3">
-          <legend className={labelClass}>요일</legend>
+        <FieldSet className="mt-3 block">
+          <FieldLegend className={legendClass}>요일</FieldLegend>
           <div className="flex flex-wrap gap-1.5">
             {weekdays.map((day) => (
               <Toggle
@@ -444,10 +445,10 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
           {orderedDays.map((day) => (
             <input key={day} type="hidden" name="day" value={day} />
           ))}
-        </fieldset>
+        </FieldSet>
 
-        <fieldset className="mt-3">
-          <legend className={labelClass}>수업 방식</legend>
+        <FieldSet className="mt-3 block">
+          <FieldLegend className={legendClass}>수업 방식</FieldLegend>
           <Toggle
             variant="outline"
             pressed={chips.remote}
@@ -458,7 +459,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             원격수업만
           </Toggle>
           {chips.remote ? <input type="hidden" name="remote" value="true" /> : null}
-        </fieldset>
+        </FieldSet>
 
         <div className="mt-4 flex gap-2">
           <Button type="submit" className="h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">

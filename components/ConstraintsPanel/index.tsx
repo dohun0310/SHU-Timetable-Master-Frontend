@@ -2,13 +2,14 @@
 
 import { Alert } from "@dohun0310/components/alert";
 import { Card } from "@dohun0310/components/card";
+import { FieldLegend, FieldSet } from "@dohun0310/components/field";
 import { Input } from "@dohun0310/components/input";
 import { Label } from "@dohun0310/components/label";
 import { Toggle } from "@dohun0310/components/toggle";
 
 import { useBasket } from "@/components/BasketProvider";
 import TimeField from "@/components/TimeField";
-import { chipClass, fieldClass, labelClass } from "@/lib/field-styles";
+import { chipClass, fieldClass, labelClass, legendClass } from "@/lib/field-styles";
 import { weekdayLabels, weekdays, type Weekday } from "@/lib/timetable/types";
 
 /** 학점 범위가 잘못되면 아래 안내로 알리므로 입력 칸의 테두리 색은 그대로 둔다. */
@@ -44,8 +45,8 @@ export default function ConstraintsPanel() {
     <Card className="block bg-foreground/5 p-4">
       <h2 className="mb-3 text-sm font-semibold">조합 조건</h2>
 
-      <fieldset>
-        <legend className={labelClass}>공강일</legend>
+      <FieldSet className="block">
+        <FieldLegend className={legendClass}>공강일</FieldLegend>
         <div className="flex flex-wrap gap-1.5">
           {selectableDays.map((day) => (
             <Toggle
@@ -60,7 +61,7 @@ export default function ConstraintsPanel() {
             </Toggle>
           ))}
         </div>
-      </fieldset>
+      </FieldSet>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <TimeField

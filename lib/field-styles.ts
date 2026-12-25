@@ -4,6 +4,9 @@ export const fieldClass =
 
 export const labelClass = "mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400";
 
+/** 공용 FieldLegend는 `data-variant`로 글자 크기를 정하므로 같은 조건으로 덮어쓴다. */
+export const legendClass = `${labelClass} data-[variant=legend]:text-xs`;
+
 /** 칩은 hover 때 색이 바뀌지 않고, 누르면 전경색으로 채워진다. */
 export function chipClass(pressed: boolean): string {
   const base =
