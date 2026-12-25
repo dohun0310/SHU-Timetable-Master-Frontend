@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@dohun0310/components/select";
 import { Toggle } from "@dohun0310/components/toggle";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import ComboboxField from "@/components/ComboboxField";
@@ -44,24 +44,11 @@ const sortOptions: Array<{ value: string; label: string }> = [
   { value: "credits", label: "학점순" },
 ];
 
-/**
- * 전공(100여 개)은 `<select>`로 늘어놓으면 찾기가 어려워 입력하면서 좁혀지는 `<datalist>` 자동완성으로 다룬다. 표시는 label, 전송은 id.
- */
-function useLabelIndex(options: CatalogFilter[]) {
-  return useMemo(() => {
-    const idToLabel = new Map(options.map((option) => [option.id, option.label]));
-    const labelToId = new Map(options.map((option) => [option.label.toLowerCase(), option.id]));
-    return { idToLabel, labelToId };
-  }, [options]);
-}
-
 export default function SearchFilters({ filters }: { filters: CatalogFilters }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const [unknownFields, setUnknownFields] = useState<string[]>([]);
-
-  const majorIndex = useLabelIndex(filters.majors);
 
   const listOf = (key: string): string[] =>
     searchParams
@@ -74,6 +61,8 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
   const urlSort = searchParams.get("sort");
   const selectedSort = sortOptions.find((option) => option.value === urlSort)?.value ?? "name";
   const selectedRemote = searchParams.get("remote") === "true";
+  // 전공을 고르는 칸은 없지만 예전에 공유한 전공 링크는 계속 적용하고, 화면에서 풀 수 있게 칩으로 보여준다.
+  const urlMajor = searchParams.get("major") ?? "";
   const selectedDepartment = searchParams.get("department") ?? "";
   // 학과만 고른 URL은 학과/전공을 고른 상태로 보여준다. 이수구분이 여럿인 예전 URL은 처음 하나만 남긴다.
   const urlCategory = listOf("category")[0] ?? (selectedDepartment ? "MAJOR" : undefined);
@@ -94,6 +83,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     remote: selectedRemote,
     area: selectedArea,
     professor: searchParams.get("professor") ?? "",
+    major: urlMajor,
   };
   const [chips, setChips] = useState(fromUrl);
   if (chips.urlKey !== urlKey) setChips(fromUrl);
@@ -156,7 +146,6 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const params = new URLSearchParams();
-    const unknown: string[] = [];
 
     const put = (key: string, value: FormDataEntryValue | null) => {
       const text = typeof value === "string" ? value.trim() : "";
@@ -166,24 +155,12 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       const list = values.filter((value): value is string => typeof value === "string");
       if (list.length > 0) params.set(key, list.join(","));
     };
-    const putByLabel = (
-      key: string,
-      fieldLabel: string,
-      index: ReturnType<typeof useLabelIndex>,
-    ) => {
-      const raw = form.get(key);
-      const text = typeof raw === "string" ? raw.trim() : "";
-      if (!text) return;
-      const id = index.labelToId.get(text.toLowerCase());
-      if (id) params.set(key, id);
-      else unknown.push(fieldLabel);
-    };
 
     put("q", form.get("q"));
     putAll("category", form.getAll("category"));
     put("area", form.get("area"));
     put("department", form.get("department"));
-    putByLabel("major", "전공", majorIndex);
+    put("major", form.get("major"));
     put("professor", form.get("professor"));
     putAll("day", form.getAll("day"));
     put("startAfter", form.get("startAfter"));
@@ -194,11 +171,12 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
     const sort = form.get("sort");
     if (typeof sort === "string" && sort !== "name") params.set("sort", sort);
 
-    for (const [name, fieldLabel] of unmatchedFields.current) {
-      if (!params.has(name)) unknown.push(fieldLabel);
-    }
+    setUnknownFields(
+      Array.from(unmatchedFields.current)
+        .filter(([name]) => !params.has(name))
+        .map(([, fieldLabel]) => fieldLabel),
+    );
     unmatchedFields.current.clear();
-    setUnknownFields(unknown);
     setOpen(false);
     const query = params.toString();
     router.push(query ? `/?${query}` : "/");
@@ -207,7 +185,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
   const handleReset = () => {
     setUnknownFields([]);
     unmatchedFields.current.clear();
-    setChips({ urlKey: "", categories: [], days: [], remote: false, area: "", professor: "" });
+    setChips({ urlKey: "", categories: [], days: [], remote: false, area: "", professor: "", major: "" });
     router.push("/");
   };
 
@@ -283,25 +261,6 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             </Select>
           </div>
 
-          <div>
-            <Label className={labelClass} htmlFor="filter-major">
-              전공 (입력해 검색)
-            </Label>
-            <Input
-              id="filter-major"
-              name="major"
-              list="major-options"
-              defaultValue={majorIndex.idToLabel.get(searchParams.get("major") ?? "") ?? ""}
-              placeholder="예: 소프트웨어융합학과"
-              className={fieldClass}
-            />
-            <datalist id="major-options">
-              {filters.majors.map((major) => (
-                <option key={major.id} value={major.label} />
-              ))}
-            </datalist>
-          </div>
-
           <ComboboxField
             id="filter-professor"
             name="professor"
@@ -313,7 +272,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             placeholder="전체"
           />
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:col-span-2">
             <TimeField
               id="filter-start-after"
               name="startAfter"
@@ -328,7 +287,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:col-span-2">
             <div>
               <Label className={labelClass} htmlFor="filter-min-credits">
                 최소 학점
@@ -413,6 +372,23 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
             </div>
           ) : null}
         </FieldSet>
+
+        {urlMajor ? (
+          <FieldSet className="mt-3 block">
+            <FieldLegend className={legendClass}>전공</FieldLegend>
+            <Toggle
+              variant="outline"
+              pressed={chips.major !== ""}
+              onPressedChange={(pressed) =>
+                setChips((previous) => ({ ...previous, major: pressed ? urlMajor : "" }))
+              }
+              className={`${chipClass(chips.major !== "")} gap-1.5 px-2.5 py-1`}
+            >
+              {filters.majors.find((major) => major.id === urlMajor)?.label ?? urlMajor}
+            </Toggle>
+            {chips.major ? <input type="hidden" name="major" value={chips.major} /> : null}
+          </FieldSet>
+        ) : null}
 
         <FieldSet className="mt-3 block">
           <FieldLegend className={legendClass}>요일</FieldLegend>
