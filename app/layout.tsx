@@ -16,9 +16,14 @@ const pretendard = localFont({
   variable: "--font-pretendard",
 });
 
+const siteName = "신한대학교 시간표 마법사";
+
 export const metadata: Metadata = {
-  title: "신한대학교 시간표 마법사",
+  metadataBase: new URL("https://shu.d3h1.com"),
+  title: { default: siteName, template: `%s | ${siteName}` },
   description: "신한대학교 강좌를 검색해 나만의 시간표를 만들어보세요.",
+  openGraph: { siteName, type: "website", locale: "ko_KR" },
+  twitter: { card: "summary_large_image" },
 };
 
 /** 백엔드가 죽어도 헤더는 떠야 하므로 학기 표시만 생략한다. */
