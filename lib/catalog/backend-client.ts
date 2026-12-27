@@ -8,6 +8,11 @@ import {
   type FieldIssue,
 } from "../contracts/errors";
 
+/** 백엔드가 연결만 받고 응답하지 않으면 화면이 끝없이 기다리므로 시간을 제한한다. 단위는 밀리초다. */
+const getTimeout = 5_000;
+/** 조합은 탐색에 시간이 걸릴 수 있어 조회보다 오래 기다린다. */
+const postTimeout = 15_000;
+
 interface BackendError {
   error?: { message?: string; details?: unknown };
 }
@@ -88,16 +93,28 @@ async function toDomainError(response: Response): Promise<Error> {
   return new CatalogUnavailableError(message);
 }
 
+/** 응답 본문까지 읽는다. 본문이 끊기거나 JSON이 아니어도 백엔드 장애로 다룬다. */
+async function readBody<T>(response: Response): Promise<T> {
+  if (!response.ok) throw await toDomainError(response);
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new CatalogUnavailableError("백엔드 응답을 읽을 수 없습니다.");
+  }
+}
+
 export async function backendGet<T>(path: string, revalidate: number): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${baseUrl()}${path}`, { next: { revalidate } });
+    response = await fetch(`${baseUrl()}${path}`, {
+      next: { revalidate },
+      signal: AbortSignal.timeout(getTimeout),
+    });
   } catch {
     throw new CatalogUnavailableError("백엔드에 연결하지 못했습니다.");
   }
 
-  if (!response.ok) throw await toDomainError(response);
-  return (await response.json()) as T;
+  return readBody<T>(response);
 }
 
 export async function backendPost<T>(path: string, payload: unknown): Promise<T> {
@@ -108,11 +125,11 @@ export async function backendPost<T>(path: string, payload: unknown): Promise<T>
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       cache: "no-store",
+      signal: AbortSignal.timeout(postTimeout),
     });
   } catch {
     throw new CatalogUnavailableError("백엔드에 연결하지 못했습니다.");
   }
 
-  if (!response.ok) throw await toDomainError(response);
-  return (await response.json()) as T;
+  return readBody<T>(response);
 }

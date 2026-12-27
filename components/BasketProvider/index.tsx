@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useMemo,
   useState,
@@ -15,6 +16,7 @@ import type {
   TimetableShelf,
   Workspace,
 } from "@/lib/contracts/timetable-shelf";
+import { isNewerSemester } from "@/lib/timetable/semester";
 import { assignSubjectColors, type SubjectColors } from "@/lib/timetable/subject-colors";
 import {
   emptyConstraints,
@@ -113,6 +115,8 @@ class BasketStore {
   constructor(
     private readonly shelf: TimetableShelf,
     private readonly semesterKey: SemesterKey | null,
+    /** 저장본이 이 스토어보다 나중 학기일 때 알린다. 새 학기 전에 열어 둔 탭에서 일어난다. */
+    private readonly onNewerSemester: (semesterKey: SemesterKey) => void,
   ) {}
 
   subscribe = (listener: () => void): (() => void) => {
@@ -236,13 +240,31 @@ class BasketStore {
 
   /** 다른 탭이 저장한 내용을 이 탭 상태로 가져온다. 오래된 상태로 덮어써 잃는 것을 막는다. */
   private reload = (): void => {
+    const workspace = this.shelf.loadWorkspace();
+    if (this.yieldToNewer(workspace)) return;
+    /** 새 학기 전에 열어 둔 탭이 저장한 지난 학기 바구니는 이 탭으로 가져오지 않는다. */
+    const outdated =
+      workspace !== null &&
+      this.semesterKey !== null &&
+      isNewerSemester(this.semesterKey, workspace.semesterKey);
     this.snapshot = {
       ...this.snapshot,
-      ...workspaceOf(this.shelf.loadWorkspace()),
+      ...(outdated ? {} : workspaceOf(workspace)),
       timetables: this.shelf.listTimetables(),
     };
     this.emit();
   };
+
+  /**
+   * 저장본이 나중 학기면 이 스토어는 낡았다. 지난 학기 키로 정리하거나 저장하면 새 학기 바구니를
+   * 잃으므로, 아무것도 쓰지 않고 새 학기 스토어로 바꾸게 한다.
+   */
+  private yieldToNewer(workspace: Workspace | null): boolean {
+    if (workspace === null || this.semesterKey === null) return false;
+    if (!isNewerSemester(workspace.semesterKey, this.semesterKey)) return false;
+    this.onNewerSemester(workspace.semesterKey);
+    return true;
+  }
 
   private watch(): void {
     if (this.unwatch) return;
@@ -257,6 +279,7 @@ class BasketStore {
   /** 만료 정리를 먼저 끝내야 지워진 저장본을 다시 읽어들이지 않는다. */
   private hydrate(): void {
     this.hydrated = true;
+    if (this.yieldToNewer(this.shelf.loadWorkspace())) return;
     const swept = this.sweep();
     this.snapshot = {
       ...workspaceOf(this.shelf.loadWorkspace()),
@@ -321,7 +344,13 @@ export default function BasketProvider({
   const [adoptedKey, setAdoptedKey] = useState<SemesterKey | null>(null);
   /** 학기 키가 바뀌면 스토어를 새로 만든다. 새 스토어가 저장본을 다시 읽고 지난 학기 정리도 한다. */
   const currentKey = adoptedKey ?? semesterKey;
-  const store = useMemo(() => new BasketStore(shelf, currentKey), [shelf, currentKey]);
+  const store = useMemo(() => new BasketStore(shelf, currentKey, setAdoptedKey), [shelf, currentKey]);
+  /** 이동할 때 캐시된 화면이 지난 학기 키를 넘기더라도 이미 확인한 새 학기를 유지한다. */
+  const adoptSemesterKey = useCallback((key: SemesterKey) => {
+    setAdoptedKey((previous) =>
+      previous !== null && isNewerSemester(previous, key) ? previous : key,
+    );
+  }, []);
   const snapshot = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
@@ -339,9 +368,9 @@ export default function BasketProvider({
       setConstraints: store.setConstraints,
       saveTimetable: store.saveTimetable,
       removeTimetable: store.removeTimetable,
-      adoptSemesterKey: setAdoptedKey,
+      adoptSemesterKey,
     }),
-    [snapshot, store],
+    [snapshot, store, adoptSemesterKey],
   );
 
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>;

@@ -21,20 +21,20 @@ export default function RecoveryScreen({
     <Card className="block bg-foreground/5 p-10 text-center">
       <h2 className="text-base font-semibold">화면을 표시하지 못했습니다</h2>
       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-        저장된 바구니가 손상되었을 수 있습니다. 아래 버튼을 누르면 바구니를 비우고 처음부터 다시
-        시작합니다. 확정한 시간표는 지우지 않습니다.
+        잠시 후 다시 시도해주세요. 계속 같은 화면이 나오면 저장된 바구니가 손상되었을 수 있으니
+        바구니를 비우고 새로 시작해주세요. 확정한 시간표는 지우지 않습니다.
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <Button type="button" onClick={clearAndRestart} className="h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
-          바구니 비우고 새로 시작
+        <Button type="button" onClick={onRetry} className="h-auto hover:bg-foreground/85 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto]">
+          다시 시도
         </Button>
         <Button
           type="button"
           variant="outline"
-          onClick={onRetry}
+          onClick={clearAndRestart}
           className="h-auto bg-transparent text-gray-500 hover:bg-transparent hover:text-gray-500 dark:text-gray-400 dark:hover:text-gray-400 transition-none focus-visible:ring-0 focus-visible:[outline-style:auto] focus-visible:border-input"
         >
-          다시 시도
+          바구니 비우고 새로 시작
         </Button>
       </div>
     </Card>

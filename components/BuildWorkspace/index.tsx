@@ -5,7 +5,7 @@ import { Button } from "@dohun0310/components/button";
 import { Input } from "@dohun0310/components/input";
 import { Spinner } from "@dohun0310/components/spinner";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { generateTimetables, type GenerateOutcome } from "@/app/build/actions";
 import BasketPanel from "@/components/BasketPanel";
@@ -241,6 +241,12 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
     (candidate.courses.length !== boardCourses.length ||
       candidate.courses.some((course) => !liveBoardCourseIds.includes(course.id)));
 
+  /** 조합을 기다리는 동안 조건이나 보드가 바뀌었는지, 결과가 도착한 시점의 값과 비교하는 데 쓴다. */
+  const latest = useRef({ signature, boardCourseIds });
+  useEffect(() => {
+    latest.current = { signature, boardCourseIds };
+  }, [signature, boardCourseIds]);
+
   const showCandidate = (nextIndex: number, from: GenerateResult) => {
     const next = from.timetables[nextIndex];
     if (!next) return;
@@ -371,7 +377,12 @@ export default function BuildWorkspace({ semesterKey }: { semesterKey: SemesterK
       /** 보드, 확정, 내보내기는 스냅샷을 쓴다. 조합 결과와 어긋나지 않도록 최신 강좌로 바꿔 둔다. */
       refreshCourses(generated.result.timetables.flatMap((timetable) => timetable.courses));
       setOutcome({ signature, result: generated.result, feedback: null });
-      showCandidate(0, generated.result);
+      setIndex(0);
+
+      /** 기다리는 동안 조건이나 보드를 바꿨으면 사용자가 만든 보드를 후보로 덮지 않는다. */
+      const untouched =
+        latest.current.signature === signature && latest.current.boardCourseIds === boardCourseIds;
+      if (untouched) showCandidate(0, generated.result);
     });
   };
 

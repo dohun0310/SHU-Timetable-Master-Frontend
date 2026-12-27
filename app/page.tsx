@@ -48,7 +48,12 @@ async function searchDroppingInvalidFields(
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      const page = await catalog.search(dropInvalidFields(query, droppedFields));
+      const valid = dropInvalidFields(query, droppedFields);
+      const page = await catalog.search(valid);
+      /** 강좌가 줄어 없어진 페이지의 링크는 빈 목록 대신 마지막 페이지를 보여준다. */
+      if (page.totalPages > 0 && page.page > page.totalPages) {
+        return { page: await catalog.search({ ...valid, page: page.totalPages }), droppedFields };
+      }
       return { page, droppedFields };
     } catch (error) {
       if (!(error instanceof InvalidQueryError)) throw error;
