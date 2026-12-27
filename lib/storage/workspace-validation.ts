@@ -19,7 +19,8 @@ const parseStatuses: readonly ParseStatus[] = [
 /**
  * localStorage는 사용자가 직접 고칠 수 있고 예전 버전이 남길 수도 있다.
  * JSON으로 파싱된다는 것만으로는 화면이 기대하는 모양임을 보장하지 못하므로 원소 단위까지 확인한다.
- * 어긋나는 저장본은 부분 복구하지 않고 통째로 버린다. 다시 채울 수 있는 조합 조건과 색만 예외다.
+ * 바구니는 서로를 참조하므로 어긋나면 통째로 버리고, 다시 채울 수 있는 조합 조건과 색만 새로 채운다.
+ * 확정한 시간표는 서로 독립적이므로 어긋난 것만 버린다.
  */
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -161,13 +162,13 @@ function hasValidColors({ colors }: SavedTimetable): boolean {
 }
 
 /**
- * 하나라도 어긋나면 목록 전체를 버린다. 색은 다시 배정할 수 있으므로 색만 어긋나면 색만 지운다.
+ * 어긋난 시간표만 버리고 나머지는 살린다. 색은 다시 배정할 수 있으므로 색만 어긋나면 색만 지운다.
  * 고칠 것이 없으면 받은 배열을 그대로 돌려준다. 참조가 달라지면 저장소에 다시 쓴다.
  */
 export function parseSavedTimetables(value: unknown): SavedTimetable[] {
-  if (!Array.isArray(value) || !value.every(isSavedTimetable)) return [];
-  if (value.every(hasValidColors)) return value;
-  return value.map((timetable) =>
+  if (!Array.isArray(value)) return [];
+  if (value.every(isSavedTimetable) && value.every(hasValidColors)) return value;
+  return value.filter(isSavedTimetable).map((timetable) =>
     hasValidColors(timetable) ? timetable : { ...timetable, colors: undefined },
   );
 }
