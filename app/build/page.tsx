@@ -1,4 +1,5 @@
 import { Alert } from "@dohun0310/components/alert";
+import type { Metadata } from "next";
 
 import BuildWorkspace from "@/components/BuildWorkspace";
 import SemesterSync from "@/components/SemesterSync";
@@ -12,6 +13,8 @@ import type { SemesterKey } from "@/lib/timetable/types";
  * 정적 프리렌더링하면 백엔드가 없는 빌드 시점의 결과가 그대로 굳어버린다.
  */
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "시간표 만들기" };
 
 /** 학기를 모르면 자동 조합을 걸 수 없다. 그래도 화면은 떠야 하므로 null로 넘긴다. */
 async function loadSemesterKey(): Promise<SemesterKey | null> {
