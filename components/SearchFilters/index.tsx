@@ -49,6 +49,8 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const [unknownFields, setUnknownFields] = useState<string[]>([]);
+  /** 초기화할 때마다 올려 폼을 새로 만든다. URL이 그대로면 직접 입력한 값이 남기 때문이다. */
+  const [resetCount, setResetCount] = useState(0);
 
   const listOf = (key: string): string[] =>
     searchParams
@@ -184,6 +186,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
 
   const handleReset = () => {
     setUnknownFields([]);
+    setResetCount((count) => count + 1);
     unmatchedFields.current.clear();
     setChips({ urlKey: "", categories: [], days: [], remote: false, area: "", professor: "", major: "" });
     router.push("/");
@@ -220,7 +223,7 @@ export default function SearchFilters({ filters }: { filters: CatalogFilters }) 
       ) : null}
 
       <form
-        key={searchParams.toString()}
+        key={`${resetCount}:${searchParams.toString()}`}
         onSubmit={handleSubmit}
         className={`${open ? "block" : "hidden"} md:block`}
       >
